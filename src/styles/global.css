@@ -1,0 +1,137 @@
+/* ───────────────────────── Flowstate design tokens ───────────────────────── */
+:root {
+  /* Sunset — every tone sampled from the founder's own sunset photograph */
+  --night-950: #070a12;
+  --night-900: #091426;
+  --sky-800: #142338;
+  --sky-700: #273c57;
+  --sky-600: #475e7e;
+  --sky-500: #6881a0;
+  --haze: #abb8c1;
+  --peach: #ffb985;
+  --ember: #ff984d;
+  --horizon: #fe893a;
+
+  /* The signature gradient: deep navy night with a low ember glow that dissolves upward.
+     Many closely spaced stops on an eased curve keep it free of visible bands. */
+  --sunset-gradient:
+    radial-gradient(140% 26% at 50% 104%, rgba(196, 104, 46, 0.5) 0%, rgba(160, 88, 58, 0.3) 28%, rgba(98, 74, 84, 0.14) 55%, rgba(40, 50, 80, 0.04) 80%, transparent 100%),
+    linear-gradient(
+      to top,
+      #22304a 0%,
+      #1d2a43 8%,
+      #18243b 17%,
+      #142034 28%,
+      #111b2e 40%,
+      #0e1728 53%,
+      #0b1322 67%,
+      #09101d 82%,
+      #070d18 100%
+    );
+
+  /* A quieter version for screens that hold a form */
+  --sunset-gradient-soft:
+    radial-gradient(80% 6% at 50% 100%, rgba(255, 140, 60, 0.16) 0%, transparent 100%),
+    linear-gradient(to top, #6e4632 0%, #463f4e 2.5%, #2a3a55 9%, #1c2c48 24%, #122039 46%, #0b1629 70%, #070f1d 100%);
+
+  /* Text — ice white, with cool variations by role */
+  --ice: #eef5fc;            /* headlines and body */
+  --haze: #a9bccf;           /* quiet UI: skip, labels, secondary links — the photo's pale blue sky */
+  --text: var(--ice);
+  --text-muted: rgba(238, 245, 252, 0.72);
+  --text-faint: rgba(238, 245, 252, 0.42);
+
+  /* Lines */
+  --line: rgba(238, 245, 252, 0.12);
+  --line-strong: rgba(238, 245, 252, 0.24);
+
+  /* Type */
+  --font: 'Satoshi', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-script: 'Luxurious Script', 'Snell Roundhand', cursive;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 0.84, 0.24, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--night-950);
+  color: var(--text);
+  font-family: var(--font);
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+::selection {
+  background: rgba(255, 152, 77, 0.35);
+}
+
+:focus-visible {
+  outline: 1.5px solid var(--ice);
+  outline-offset: 4px;
+}
+
+/* The logo: the founder's wordmark artwork (transparent PNG, 732×155) */
+.wordmark-wrap {
+  display: block;
+  margin: 0;
+}
+
+/* The artwork (bolded, 1900×376) is used as a stencil so the logo can be filled with solid ice-white */
+.wordmark {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1900 / 376;
+  background: var(--ice);
+  -webkit-mask: url('/brand/flowstate-wordmark.png') center / contain no-repeat;
+  mask: url('/brand/flowstate-wordmark.png') center / contain no-repeat;
+}
+
+/* Film grain — gives the gradients a photographic, non-digital finish */
+.grain {
+  position: fixed;
+  inset: -50%;
+  z-index: 100;
+  pointer-events: none;
+  opacity: 0.08;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

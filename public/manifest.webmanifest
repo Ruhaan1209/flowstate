@@ -1,0 +1,13 @@
+{
+  "name": "Flowstate",
+  "short_name": "Flowstate",
+  "description": "A private environment for discipline, focus and growth.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#070709",
+  "theme_color": "#070709",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

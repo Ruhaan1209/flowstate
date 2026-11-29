@@ -1,0 +1,657 @@
+/* ─────────────────────────────── Intro shell ─────────────────────────────── */
+.intro {
+  transition: opacity 0.5s var(--ease-in-out), filter 0.5s var(--ease-in-out);
+}
+
+.intro.is-leaving {
+  opacity: 0;
+  filter: blur(6px);
+}
+
+.intro__scroller {
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scroll-snap-type: y mandatory;
+  scroll-behavior: smooth;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  outline: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.intro__scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.panel {
+  --gutter: 7.5cqw;
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  isolation: isolate;
+}
+
+.panel--sky {
+  background: var(--sunset-gradient);
+  background-color: var(--night-950);
+}
+
+/* ─────────────────────────────── Progress — story-style bar ─────────────────────────────── */
+/* Thin segments across the top that fill continuously as you scroll, like a phone's story viewer. */
+.intro__progress {
+  position: absolute;
+  z-index: 21;
+  top: max(12px, env(safe-area-inset-top));
+  left: 7.5cqw;
+  right: 7.5cqw;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  transition: opacity 0.6s var(--ease-out);
+}
+
+/* The opening is the name alone */
+.intro__progress.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.progress__seg {
+  position: relative;
+  height: 14px; /* generous hit area around a 2px bar */
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.progress__seg::before,
+.progress__seg > span {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 6px;
+  height: 2px;
+  border-radius: 2px;
+}
+
+.progress__seg::before {
+  background: rgba(238, 245, 252, 0.2);
+}
+
+.progress__seg > span {
+  background: var(--ice);
+  transform-origin: left center;
+  transform: scaleX(clamp(0, calc(var(--pos, 0) - var(--k) + 1), 1));
+}
+
+/* ─────────────────────────────── Chrome ─────────────────────────────── */
+.intro__chrome {
+  position: absolute;
+  z-index: 20;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(max(12px, env(safe-area-inset-top)) + 20px) 7.5cqw 0;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 0.6s var(--ease-out), transform 0.6s var(--ease-out);
+}
+
+.intro__chrome.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+.intro__chrome.is-visible > * {
+  pointer-events: auto;
+}
+
+.chrome__brand {
+  width: 92px;
+  padding: 6px 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.chrome__skip {
+  padding: 8px 2px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--haze);
+  transition: color 0.3s;
+}
+
+.chrome__skip:hover {
+  color: var(--ice);
+}
+
+/* ─────────────────────────────── Opening ─────────────────────────────── */
+.panel--opening {
+  display: grid;
+  place-items: center;
+}
+
+.opening__wordmark {
+  width: 80cqw;
+  margin: 0 0 12cqh;
+  filter: drop-shadow(0 6px 30px rgba(7, 10, 18, 0.35));
+  animation: wordmark-in 1.8s var(--ease-out) 0.2s both;
+}
+
+.opening__cue {
+  position: absolute;
+  left: 50%;
+  bottom: max(5cqh, calc(env(safe-area-inset-bottom) + 20px));
+  transform: translateX(-50%);
+  padding: 10px 20px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  animation: fade-in 1s ease 1.6s both;
+}
+
+.cue__line {
+  position: relative;
+  display: block;
+  width: 1px;
+  height: 56px;
+  overflow: hidden;
+  background: rgba(238, 245, 252, 0.14);
+}
+
+.cue__line::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 45%;
+  background: linear-gradient(180deg, transparent, var(--ice));
+  transform: translateY(-100%);
+  animation: cue-drop 2.4s var(--ease-in-out) 2s infinite;
+}
+
+/* ─────────────────────────────── Photo panels ─────────────────────────────── */
+.panel--photo {
+  background: var(--night-950);
+}
+
+/* Parallax layer: moves slower than the page (driven by --p from -1..1) */
+.panel__media {
+  position: absolute;
+  inset: -7% 0;
+  transform: translate3d(0, calc(var(--p, 0) * 6%), 0);
+  will-change: transform;
+  z-index: -3;
+}
+
+.panel__frame {
+  position: absolute;
+  inset: 0;
+  transform: scale(1.08);
+  transition: transform 2.4s var(--ease-out);
+}
+
+.panel--photo.is-active .panel__frame,
+.panel--enter.is-active .panel__frame {
+  transform: scale(1);
+}
+
+.panel__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--pos, 50% 50%);
+  /* One shared grade so the three photographs read as one set */
+  filter: grayscale(0.3) contrast(1.06) brightness(var(--exposure, 1));
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+
+.panel__img.is-loaded {
+  opacity: 1;
+}
+
+/* Sunset grade: blue night above, the horizon's ember below — the same sky as the founder's photo */
+.panel__tint {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: linear-gradient(180deg, #1d3a66 0%, #2c4a78 40%, #6a6f86 68%, #d9844a 100%);
+  mix-blend-mode: color;
+  opacity: 0.55;
+}
+
+.panel__shade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(180deg, rgba(7, 10, 18, 0.72) 0%, rgba(7, 10, 18, 0) 26%, rgba(7, 10, 18, 0) 58%, rgba(7, 10, 18, 0.85) 100%),
+    radial-gradient(140% 90% at 50% 50%, transparent 55%, rgba(7, 10, 18, 0.5) 100%);
+}
+
+.panel__content {
+  position: absolute;
+  left: var(--gutter);
+  right: var(--gutter);
+}
+
+.panel--upper .panel__content {
+  top: 17cqh;
+}
+
+.panel--lower .panel__content {
+  bottom: 10cqh;
+}
+
+.panel--lamp .panel__content {
+  top: 58cqh;
+}
+
+/* "meaningful" is the longest word — set just small enough to fit the width */
+.panel--lamp .panel__heading {
+  font-size: 16.6cqw;
+}
+
+/* All three statements share one large size */
+.panel__heading {
+  margin: 0;
+  font-size: 19cqw;
+  font-weight: 900;
+  line-height: 0.92;
+  letter-spacing: -0.045em;
+  color: var(--ice);
+}
+
+.panel__heading .line {
+  display: block;
+  overflow: hidden;
+  /* room for descenders inside the reveal mask */
+  padding-bottom: 0.18em;
+  margin-bottom: -0.18em;
+}
+
+.panel__heading .line > span {
+  display: block;
+  transform: translate3d(0, 108%, 0);
+  transition: transform 1s var(--ease-out);
+  transition-delay: calc(0.1s + var(--li, 0) * 0.09s);
+}
+
+.panel--photo.is-active .panel__heading .line > span {
+  transform: none;
+}
+
+/* ─────────────────────────────── The lamp ───────────────────────────────
+   The words arrive in shadow. Then the lamp catches — flickering — and every flicker
+   lights the words with it. After that it hums, dipping now and then like a real bulb. */
+.lamp__cone {
+  position: absolute;
+  left: 60%;
+  top: 43%;
+  width: 150%;
+  height: 52%;
+  transform: translateX(-50%);
+  background: radial-gradient(55% 100% at 50% 0%, rgba(255, 226, 190, 0.5) 0%, rgba(255, 206, 150, 0.16) 45%, transparent 80%);
+  clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+  filter: blur(24px);
+  mix-blend-mode: screen;
+  opacity: 0;
+}
+
+/* The lamp keeps its own grade: night blue above, warm amber where the light falls */
+.panel--lamp .panel__tint {
+  background:
+    radial-gradient(70% 34% at 64% 50%, #dc9a52 0%, rgba(220, 154, 82, 0.72) 40%, rgba(220, 154, 82, 0) 100%),
+    linear-gradient(180deg, #1d3a66 0%, #24406c 50%, #2c3a55 100%);
+  opacity: 0.2;
+}
+
+/* Where the beam lands: a soft pool of light behind the top of the words */
+.panel--lamp .panel__content::before {
+  content: '';
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  top: -14%;
+  height: 70%;
+  z-index: -1;
+  background: radial-gradient(60% 60% at 45% 30%, rgba(255, 226, 190, 0.2) 0%, rgba(255, 206, 150, 0.06) 50%, transparent 75%);
+  filter: blur(10px);
+  pointer-events: none;
+  opacity: 0;
+}
+
+/* Ice-white words, lit from above: brightest nearest the lamp, falling into cool shadow */
+.panel--lamp .panel__heading {
+  filter: brightness(0.28);
+}
+
+.panel--lamp .panel__heading .line > span {
+  background: linear-gradient(180deg, #ffffff 0%, #f6f9fd 16%, #e2eaf3 32%, #b6c3d2 54%, #8392a8 76%, #5a677e 100%);
+  background-size: 100% 300%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* one continuous gradient across the three lines */
+.panel--lamp .panel__heading .line:nth-child(1) > span {
+  background-position: 0 0;
+}
+
+.panel--lamp .panel__heading .line:nth-child(2) > span {
+  background-position: 0 50%;
+}
+
+.panel--lamp .panel__heading .line:nth-child(3) > span {
+  background-position: 0 100%;
+}
+
+/* Switch on (once, after the words settle), then hum */
+.panel--lamp.is-active .lamp__cone,
+.panel--lamp.is-active .panel__content::before {
+  animation:
+    lamp-on 1.3s steps(1, end) 0.75s both,
+    lamp-hum 7s linear 2.4s infinite;
+}
+
+.panel--lamp.is-active .panel__tint {
+  animation:
+    tint-on 1.3s steps(1, end) 0.75s both,
+    tint-hum 7s linear 2.4s infinite;
+}
+
+.panel--lamp.is-active .panel__heading {
+  animation:
+    text-on 1.3s steps(1, end) 0.75s both,
+    text-hum 7s linear 2.4s infinite;
+}
+
+/* ─────────────────────────────── Enter ─────────────────────────────── */
+.panel--enter {
+  text-align: center;
+  background: var(--night-950);
+}
+
+/* The founder's sunset, softened into atmosphere: blurred and pulled darker */
+.panel--enter .panel__img {
+  filter: blur(14px) brightness(0.6) saturate(1.15);
+  transform: scale(1.15); /* hide the blur's soft edges */
+}
+
+.panel--enter .panel__shade {
+  background:
+    linear-gradient(180deg, rgba(7, 15, 29, 0.6) 0%, rgba(7, 15, 29, 0.2) 30%, rgba(7, 15, 29, 0.15) 55%, rgba(7, 15, 29, 0.7) 100%);
+}
+
+/* Statement in the sky, the button down on the promenade within thumb's reach */
+.enter__content {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 19cqh var(--gutter) max(11cqh, calc(env(safe-area-inset-bottom) + 60px));
+}
+
+.enter__content > * {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.8s ease, transform 1s var(--ease-out);
+}
+
+.panel--enter.is-active .enter__content > * {
+  opacity: 1;
+  transform: none;
+}
+
+.panel--enter.is-active .enter__content > :nth-child(2) {
+  transition-delay: 0.2s;
+}
+
+.enter__statement {
+  max-width: 13em;
+  margin: 0;
+  font-size: 6.6cqw;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--ice);
+  text-shadow: 0 2px 24px rgba(7, 10, 18, 0.45);
+  text-wrap: balance;
+}
+
+/* ── The button: alive, warm-lit, impossible to miss ── */
+.enter-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: min(84cqw, 360px);
+  height: 76px;
+  padding: 0 10px 0 30px;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  background: linear-gradient(180deg, #ffffff 0%, #e8f0f8 100%);
+  color: #091426;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    inset 0 -2px 0 rgba(9, 20, 38, 0.08),
+    0 0 0 1px rgba(255, 255, 255, 0.35),
+    0 22px 50px -14px rgba(255, 150, 80, 0.55);
+  transition: transform 0.4s var(--ease-out), box-shadow 0.4s var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Sunset glow breathing beneath the button */
+.enter-btn__glow {
+  position: absolute;
+  inset: -18px -10px;
+  z-index: -1;
+  border-radius: 999px;
+  background: radial-gradient(60% 70% at 50% 60%, rgba(255, 160, 95, 0.55) 0%, rgba(255, 130, 70, 0.18) 55%, transparent 80%);
+  filter: blur(14px);
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.panel--enter.is-active .enter-btn__glow {
+  animation: glow-breathe 3.4s ease-in-out 1s infinite;
+}
+
+.enter-btn__label {
+  position: relative;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+/* "Flowstate" in Luxurious Script — a script's small x-height needs a larger size to match "Enter" */
+.enter-btn__label em {
+  font-family: var(--font-script);
+  font-style: normal;
+  font-size: 38px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1;
+  margin-left: 4px;
+  vertical-align: -0.06em;
+}
+
+.enter-btn__icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #0b1730;
+  color: var(--ice);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition: background 0.4s, transform 0.4s var(--ease-out);
+}
+
+.panel--enter.is-active .enter-btn__icon svg {
+  animation: nudge 1.8s var(--ease-in-out) 1.2s infinite;
+}
+
+@media (hover: hover) {
+  .enter-btn:hover {
+    transform: translateY(-3px) scale(1.015);
+    box-shadow:
+      inset 0 1px 0 #ffffff,
+      inset 0 -2px 0 rgba(9, 20, 38, 0.08),
+      0 0 0 1px rgba(255, 255, 255, 0.5),
+      0 30px 70px -12px rgba(255, 150, 80, 0.75);
+  }
+  .enter-btn:hover .enter-btn__glow {
+    opacity: 1;
+  }
+  .enter-btn:hover .enter-btn__icon {
+    background: #142a52;
+    transform: rotate(-8deg) scale(1.04);
+  }
+}
+
+.enter-btn:active {
+  transform: scale(0.97);
+  transition-duration: 0.12s;
+}
+
+@media (max-width: 360px) {
+  .enter-btn {
+    height: 68px;
+    padding-left: 24px;
+  }
+  .enter-btn__label em {
+    font-size: 33px;
+  }
+  .enter-btn__icon {
+    width: 50px;
+    height: 50px;
+  }
+}
+
+/* ─────────────────────────────── Keyframes ─────────────────────────────── */
+@keyframes wordmark-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+    filter: blur(8px) drop-shadow(0 6px 30px rgba(7, 10, 18, 0));
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes cue-drop {
+  0% {
+    transform: translateY(-100%);
+  }
+  60%,
+  100% {
+    transform: translateY(230%);
+  }
+}
+
+/* The lamp catching: one shared rhythm for the beam, the room's glow and the words */
+@keyframes lamp-on {
+  0% { opacity: 0; }
+  10% { opacity: 0.85; }
+  17% { opacity: 0.1; }
+  26% { opacity: 0.6; }
+  31% { opacity: 0.05; }
+  44%, 100% { opacity: 1; }
+}
+
+@keyframes tint-on {
+  0% { opacity: 0.2; }
+  10% { opacity: 0.55; }
+  17% { opacity: 0.22; }
+  26% { opacity: 0.45; }
+  31% { opacity: 0.2; }
+  44%, 100% { opacity: 0.6; }
+}
+
+@keyframes text-on {
+  0% { filter: brightness(0.28); }
+  10% { filter: brightness(0.95) drop-shadow(0 -4px 22px rgba(255, 226, 190, 0.3)); }
+  17% { filter: brightness(0.35); }
+  26% { filter: brightness(0.8) drop-shadow(0 -4px 22px rgba(255, 226, 190, 0.2)); }
+  31% { filter: brightness(0.3); }
+  44%, 100% { filter: brightness(1.04) drop-shadow(0 -4px 26px rgba(255, 226, 190, 0.32)); }
+}
+
+/* After it's on: a quiet hum with the occasional dip */
+@keyframes lamp-hum {
+  0%, 86%, 100% { opacity: 1; }
+  88% { opacity: 0.55; }
+  89% { opacity: 1; }
+  91% { opacity: 0.7; }
+  92% { opacity: 1; }
+}
+
+@keyframes tint-hum {
+  0%, 86%, 100% { opacity: 0.6; }
+  88% { opacity: 0.38; }
+  89% { opacity: 0.6; }
+  91% { opacity: 0.46; }
+  92% { opacity: 0.6; }
+}
+
+@keyframes text-hum {
+  0%, 86%, 100% { filter: brightness(1.04) drop-shadow(0 -4px 26px rgba(255, 226, 190, 0.32)); }
+  88% { filter: brightness(0.62) drop-shadow(0 -4px 26px rgba(255, 226, 190, 0.12)); }
+  89% { filter: brightness(1.04) drop-shadow(0 -4px 26px rgba(255, 226, 190, 0.32)); }
+  91% { filter: brightness(0.78) drop-shadow(0 -4px 26px rgba(255, 226, 190, 0.18)); }
+  92% { filter: brightness(1.04) drop-shadow(0 -4px 26px rgba(255, 226, 190, 0.32)); }
+}
+
+/* The Enter button's invitations */
+@keyframes glow-breathe {
+  0%, 100% { opacity: 0.55; transform: scale(0.96); }
+  50% { opacity: 1; transform: scale(1.04); }
+}
+
+@keyframes nudge {
+  0%, 55%, 100% { transform: translateX(0); }
+  25% { transform: translateX(5px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel__media {
+    transform: none;
+  }
+  .intro__scroller {
+    scroll-behavior: auto;
+  }
+  .panel--lamp .panel__heading {
+    filter: none;
+  }
+  .lamp__cone,
+  .panel--lamp .panel__content::before {
+    opacity: 1;
+  }
+}
