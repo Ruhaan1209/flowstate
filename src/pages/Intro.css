@@ -175,6 +175,8 @@
 }
 
 .opening__wordmark {
+  position: relative;
+  z-index: 1; /* above the starfield */
   width: 80cqw;
   margin: 0 0 12cqh;
   filter: drop-shadow(0 6px 30px rgba(7, 10, 18, 0.35));

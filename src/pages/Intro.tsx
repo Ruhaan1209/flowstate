@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { useNavigate } from 'react-router-dom'
 import { Stage } from '../components/Stage'
 import { Wordmark } from '../components/Logo'
+import { Starfield } from '../components/Starfield'
 import { introSections, photoSrc, photoSrcSet } from '../content/introSections'
 import { markIntroSeen } from '../lib/introState'
 import './Intro.css'
@@ -169,6 +170,7 @@ export default function Intro() {
       <main ref={scrollerRef} className="intro__scroller" tabIndex={-1}>
         {/* Opening — the name, alone, with light rising from below */}
         <section ref={setRef(0)} className="panel panel--sky panel--opening" aria-label="Flowstate">
+          <Starfield />
           <Wordmark as="h1" className="opening__wordmark" />
           <button className="opening__cue" onClick={() => goTo(1)} aria-label="Begin">
             <span className="cue__line" aria-hidden="true" />
