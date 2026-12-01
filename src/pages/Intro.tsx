@@ -9,6 +9,9 @@ import './Intro.css'
 const PANEL_COUNT = introSections.length + 2 // opening + sections + enter
 const LABELS = ['Start', ...introSections.map((s) => s.lines.join(' ')), 'Enter Flowstate']
 
+/** Slow in, slow out — the glide between screens */
+const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+
 export default function Intro() {
   const navigate = useNavigate()
   const scrollerRef = useRef<HTMLElement>(null)
@@ -16,12 +19,52 @@ export default function Intro() {
   const [active, setActive] = useState(0)
   const [leaving, setLeaving] = useState(false)
 
-  // Scroll-linked parallax + active panel tracking (one rAF per frame; re-renders only when the index changes)
+  const glideFrame = useRef(0)
+  const gliding = useRef(false)
+
+  /**
+   * Glide to a screen with a long, eased motion (instead of the browser's quick snap).
+   * Snapping is paused while gliding so the two never fight.
+   */
+  const goTo = useCallback((index: number) => {
+    const scroller = scrollerRef.current
+    if (!scroller) return
+    const vh = scroller.clientHeight
+    const target = Math.max(0, Math.min(PANEL_COUNT - 1, index)) * vh
+    const start = scroller.scrollTop
+    const distance = target - start
+    if (Math.abs(distance) < 1) return
+
+    cancelAnimationFrame(glideFrame.current)
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      scroller.scrollTop = target
+      return
+    }
+
+    gliding.current = true
+    scroller.style.scrollSnapType = 'none'
+    const pages = Math.abs(distance) / vh
+    const duration = Math.min(1450, 880 + (pages - 1) * 200)
+    const t0 = performance.now()
+    const step = (now: number) => {
+      const t = Math.min(1, (now - t0) / duration)
+      scroller.scrollTop = start + distance * easeInOutCubic(t)
+      if (t < 1) {
+        glideFrame.current = requestAnimationFrame(step)
+      } else {
+        gliding.current = false
+        scroller.style.scrollSnapType = ''
+      }
+    }
+    glideFrame.current = requestAnimationFrame(step)
+  }, [])
+
   useEffect(() => {
     const scroller = scrollerRef.current
     if (!scroller) return
     scroller.focus({ preventScroll: true })
 
+    // Scroll-linked parallax, crossfades and active-screen tracking (one rAF per frame)
     let frame = 0
     const update = () => {
       frame = 0
@@ -33,27 +76,56 @@ export default function Intro() {
         if (!panel) return
         const p = Math.max(-1, Math.min(1, (i * vh - top) / vh))
         panel.style.setProperty('--p', p.toFixed(4))
+        panel.style.setProperty('--pa', Math.abs(p).toFixed(4))
       })
       setActive(Math.round(top / vh))
     }
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update)
     }
+
+    const current = () => Math.round(scroller.scrollTop / (scroller.clientHeight || 1))
+
+    // Mouse wheel / trackpad: one gesture = one gentle glide to the next screen.
+    // A trackpad keeps firing events after the fingers lift; those are ignored until it settles.
+    let lastWheel = 0
+    let gestureUsed = false
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey) return // pinch-zoom
+      e.preventDefault()
+      const now = performance.now()
+      if (now - lastWheel > 220) gestureUsed = false
+      lastWheel = now
+      if (gliding.current || gestureUsed || Math.abs(e.deltaY) < 4) return
+      gestureUsed = true
+      goTo(current() + (e.deltaY > 0 ? 1 : -1))
+    }
+
+    const onKey = (e: KeyboardEvent) => {
+      const next = ['ArrowDown', 'PageDown'].includes(e.key) || (e.key === ' ' && !e.shiftKey)
+      const prev = ['ArrowUp', 'PageUp'].includes(e.key) || (e.key === ' ' && e.shiftKey)
+      if (!next && !prev && e.key !== 'Home' && e.key !== 'End') return
+      e.preventDefault()
+      if (gliding.current) return
+      if (e.key === 'Home') goTo(0)
+      else if (e.key === 'End') goTo(PANEL_COUNT - 1)
+      else goTo(current() + (next ? 1 : -1))
+    }
+
     update()
     scroller.addEventListener('scroll', onScroll, { passive: true })
+    scroller.addEventListener('wheel', onWheel, { passive: false })
+    scroller.addEventListener('keydown', onKey)
     window.addEventListener('resize', onScroll)
     return () => {
       scroller.removeEventListener('scroll', onScroll)
+      scroller.removeEventListener('wheel', onWheel)
+      scroller.removeEventListener('keydown', onKey)
       window.removeEventListener('resize', onScroll)
       cancelAnimationFrame(frame)
+      cancelAnimationFrame(glideFrame.current)
     }
-  }, [])
-
-  const goTo = useCallback((index: number) => {
-    const scroller = scrollerRef.current
-    if (!scroller) return
-    scroller.scrollTo({ top: index * scroller.clientHeight, behavior: 'smooth' })
-  }, [])
+  }, [goTo])
 
   const enter = () => {
     if (leaving) return

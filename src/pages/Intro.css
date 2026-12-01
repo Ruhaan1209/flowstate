@@ -13,8 +13,9 @@
   overflow-y: auto;
   overflow-x: hidden;
   scroll-snap-type: y mandatory;
-  scroll-behavior: smooth;
+  scroll-behavior: auto; /* gliding is done in script with a slower ease */
   overscroll-behavior: contain;
+  background: var(--night-950); /* what screens dissolve into as they pass */
   scrollbar-width: none;
   outline: none;
   -webkit-overflow-scrolling: touch;
@@ -37,6 +38,34 @@
 .panel--sky {
   background: var(--sunset-gradient);
   background-color: var(--night-950);
+}
+
+/* ── Soft transitions ──
+   --pa is how far a screen is from centre (0 = in view, 1 = a full screen away).
+   As a screen leaves, its picture dims into the night and its words fade first;
+   the next screen does the reverse. The seam between them becomes a dissolve, not a cut. */
+.panel {
+  /* Feather the edges only while a screen is moving, so the seam melts away; at rest the edges are crisp */
+  --feather: calc(var(--pa, 0) * 34%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 var(--feather), #000 calc(100% - var(--feather)), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 var(--feather), #000 calc(100% - var(--feather)), transparent 100%);
+}
+
+.panel--opening {
+  opacity: calc(1 - var(--pa, 0) * 0.85);
+}
+
+.panel__media {
+  opacity: calc(1 - var(--pa, 0) * 0.8);
+}
+
+.panel__content,
+.enter__content {
+  opacity: clamp(0, calc(1 - var(--pa, 0) * 1.7), 1);
+}
+
+.panel__content {
+  translate: 0 calc(var(--p, 0) * 5cqh);
 }
 
 /* ─────────────────────────────── Progress — story-style bar ─────────────────────────────── */
