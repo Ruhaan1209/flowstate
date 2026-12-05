@@ -2,6 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Stage } from '../components/Stage'
 import { Wordmark } from '../components/Logo'
+import { greeting } from '../lib/greeting'
+import { getName } from '../lib/profile'
 import './Auth.css'
 
 type Mode = 'signin' | 'signup'
@@ -13,6 +15,8 @@ type Mode = 'signin' | 'signup'
 export default function Auth() {
   const [mode, setMode] = useState<Mode>('signin')
   const [notice, setNotice] = useState<string | null>(null)
+  const [name] = useState(getName)
+  const [hello] = useState(() => greeting(name))
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault()
@@ -34,7 +38,7 @@ export default function Auth() {
         </header>
 
         <main className="auth__body">
-          <h1 className="auth__title">{isSignup ? 'Create your account.' : 'Welcome back.'}</h1>
+          <h1 className="auth__title">{isSignup ? 'Create your account.' : hello}</h1>
 
           <div className="auth__tabs" role="tablist" aria-label="Authentication mode">
             <span className="auth__tabs-indicator" data-mode={mode} aria-hidden="true" />
@@ -50,7 +54,7 @@ export default function Auth() {
             {isSignup && (
               <label className="field">
                 <span className="field__label">Name</span>
-                <input type="text" name="name" autoComplete="name" placeholder="Your name" />
+                <input type="text" name="name" autoComplete="name" placeholder="Your name" defaultValue={name} />
               </label>
             )}
             <label className="field">
