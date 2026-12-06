@@ -172,12 +172,22 @@
   animation: wordmark-in 1.8s var(--ease-out) 0.2s both;
 }
 
-.opening__continue {
+.continue-btn.opening__continue {
   position: absolute;
   left: 50%;
   bottom: max(8cqh, calc(env(safe-area-inset-bottom) + 28px));
   translate: -50% 0;
   animation: fade-up 1s var(--ease-out) 1.4s both;
+  /* the first button gets a little more presence than the in-step ones */
+  height: 54px;
+  padding: 0 22px 0 28px;
+  gap: 12px;
+  font-size: 16.5px;
+}
+
+.continue-btn.opening__continue svg {
+  width: 18px;
+  height: 18px;
 }
 
 /* ─────────────────────────────── Continue button ───────────────────────────────
