@@ -20,17 +20,18 @@ export const onboardingQuestions: OnboardingQuestion[] = [
   {
     id: 'habits',
     eyebrow: 'Choose as many as you like',
-    lines: ['Pick your', 'habits.'],
+    lines: ['What would you', 'like to improve?'],
     multi: true,
     photo: photo('potential'),
+    // Each area becomes a daily habit on the Today screen (ids match src/content/habits.ts)
     options: [
-      { id: 'wake-early', label: 'Wake up early' },
-      { id: 'exercise', label: 'Exercise' },
-      { id: 'read', label: 'Read' },
-      { id: 'meditate', label: 'Meditate' },
-      { id: 'water', label: 'Drink water' },
-      { id: 'journal', label: 'Journal' },
-      { id: 'no-phone-morning', label: 'No phone in the morning' },
+      { id: 'wake-early', label: 'Waking early' },
+      { id: 'exercise', label: 'Fitness' },
+      { id: 'read', label: 'Reading' },
+      { id: 'meditate', label: 'Mindfulness' },
+      { id: 'water', label: 'Hydration' },
+      { id: 'journal', label: 'Reflection' },
+      { id: 'no-phone-morning', label: 'Phone-free mornings' },
     ],
   },
   {
