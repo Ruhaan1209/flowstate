@@ -2,8 +2,8 @@ import { introSections, type IntroSection } from './introSections'
 
 export type OnboardingQuestion = {
   id: string
-  /** Small line above the heading */
-  eyebrow: string
+  /** Optional small line above the heading */
+  eyebrow?: string
   /** Heading broken into the lines it should reveal as (keep each line short so it fits the width) */
   lines: string[]
   /** true: pick any number (shown as chips); false: pick one (shown as a list) */
@@ -48,7 +48,6 @@ export const onboardingQuestions: OnboardingQuestion[] = [
   },
   {
     id: 'obstacle',
-    eyebrow: 'Be honest',
     lines: ['What gets in', 'your way most?'],
     multi: false,
     photo: {

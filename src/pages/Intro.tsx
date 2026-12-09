@@ -363,7 +363,7 @@ export default function Intro() {
                   if (chosen.length) goTo(index + 1)
                 }}
               >
-                <p className="ask__eyebrow">{q.eyebrow}</p>
+                {q.eyebrow && <p className="ask__eyebrow">{q.eyebrow}</p>}
                 <Heading id={`h-${q.id}`} lines={q.lines} />
                 <div className="ask__field">
                   <Choices question={q} selected={chosen} onChange={(next) => answerQuestion(q.id, next)} />
