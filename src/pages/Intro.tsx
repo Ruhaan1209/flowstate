@@ -247,7 +247,7 @@ export default function Intro() {
     if (leaving) return
     markIntroSeen()
     setLeaving(true)
-    window.setTimeout(() => navigate('/auth'), 520)
+    window.setTimeout(() => navigate('/app'), 520)
   }
 
   const setRef = (i: number) => (el: HTMLElement | null) => {

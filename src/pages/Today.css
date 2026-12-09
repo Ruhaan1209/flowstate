@@ -1,0 +1,557 @@
+/* ─────────────────────────────── Today ─────────────────────────────── */
+.today {
+  --gutter: 7.5cqw;
+  min-height: 100%;
+  padding: calc(max(14px, env(safe-area-inset-top)) + 28px) var(--gutter) calc(var(--tabbar-h) + 28px);
+}
+
+.today__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 26px;
+}
+
+.today__date {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--haze);
+}
+
+.today__greeting {
+  margin: 0;
+  font-size: 9.6cqw;
+  font-weight: 900;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+
+/* The day streak: small and quiet; it warms up once there's something to keep going */
+.streak-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  margin: 0;
+  padding: 0 12px 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 152, 77, 0.28);
+  background: rgba(255, 152, 77, 0.1);
+  color: var(--peach);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.streak-chip.is-cold {
+  border-color: var(--line);
+  background: rgba(238, 245, 252, 0.04);
+  color: var(--text-faint);
+}
+
+/* ─────────────────────────────── Daily focus card ─────────────────────────────── */
+.focus-card {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 20px 18px 18px;
+  margin-bottom: 30px;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: rgba(7, 10, 18, 0.42);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+.ring {
+  flex: none;
+  transform: rotate(-90deg);
+}
+
+.ring circle {
+  fill: none;
+  stroke-width: 6;
+}
+
+.ring__track {
+  stroke: rgba(238, 245, 252, 0.1);
+}
+
+.ring__fill {
+  stroke: var(--ice);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.9s var(--ease-out), stroke 0.5s;
+}
+
+.ring__fill.is-full {
+  stroke: var(--ember);
+}
+
+.focus-card__title {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--haze);
+}
+
+.focus-card__value {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.focus-card__value span {
+  white-space: nowrap; /* "of 1 h" stays together */
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-muted);
+  letter-spacing: 0;
+}
+
+.focus-card__note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.focus-card.is-met .focus-card__note {
+  color: var(--peach);
+}
+
+/* ─────────────────────────────── Habits ─────────────────────────────── */
+.habits__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.habits__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.habits__count,
+.habits__empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.habits__list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.habits__list li {
+  animation: row-in 0.6s var(--ease-out) both;
+  animation-delay: calc(0.08s + var(--i, 0) * 0.04s);
+}
+
+.habit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 16px 10px 18px;
+  border: 1px solid rgba(238, 245, 252, 0.1);
+  border-radius: 18px;
+  background: rgba(7, 10, 18, 0.36);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.3s, border-color 0.3s, scale 0.2s var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: hover) {
+  .habit:hover {
+    background-color: rgba(238, 245, 252, 0.06);
+    border-color: rgba(238, 245, 252, 0.2);
+  }
+}
+
+.habit:active {
+  scale: 0.985;
+}
+
+.habit__text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.habit__label {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.habit__status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.habit__streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--peach);
+  font-weight: 600;
+}
+
+/* The mark: an empty ring that fills ice-white with a tick when the habit's done */
+.habit__mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(238, 245, 252, 0.28);
+  color: transparent;
+  transition: background-color 0.35s, border-color 0.35s, color 0.35s;
+}
+
+.habit__mark svg {
+  scale: 0;
+  transition: scale 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.habit.is-done .habit__mark {
+  background: var(--ice);
+  border-color: var(--ice);
+  color: var(--night-900);
+}
+
+.habit.is-done .habit__mark svg {
+  scale: 1;
+}
+
+.habit.is-done .habit__label {
+  color: var(--text-muted);
+}
+
+/* ─────────────────────────────── Log sheet ─────────────────────────────── */
+.sheet-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.sheet-layer__scrim {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: rgba(4, 7, 14, 0.55);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  cursor: default;
+  animation: fade 0.35s ease both;
+}
+
+.sheet {
+  position: relative;
+  padding: 12px 7.5cqw calc(26px + env(safe-area-inset-bottom));
+  border-radius: 28px 28px 0 0;
+  border-top: 1px solid var(--line-strong);
+  background:
+    radial-gradient(120% 60% at 50% 120%, rgba(196, 104, 46, 0.22) 0%, transparent 70%),
+    linear-gradient(180deg, #121b2d 0%, #0b1220 100%);
+  box-shadow: 0 -30px 60px -20px rgba(0, 0, 0, 0.6);
+  outline: none;
+  animation: sheet-up 0.45s var(--ease-out) both;
+}
+
+.sheet-layer.is-closing .sheet {
+  animation: sheet-down 0.26s ease-in both;
+}
+
+.sheet-layer.is-closing .sheet-layer__scrim {
+  animation: fade 0.26s ease reverse both;
+}
+
+.sheet__grip {
+  display: block;
+  width: 38px;
+  height: 4px;
+  margin: 0 auto 18px;
+  border-radius: 4px;
+  background: rgba(238, 245, 252, 0.2);
+}
+
+.sheet__eyebrow {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--haze);
+}
+
+.sheet__title {
+  margin: 0 0 22px;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.sheet__body {
+  margin-bottom: 26px;
+}
+
+.sheet__value {
+  margin: 0 0 16px;
+  font-size: 40px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Minutes slider: ice thumb, the filled part of the track in the sunset's ember */
+.slider {
+  --fill: 0%;
+  width: 100%;
+  height: 28px;
+  margin: 0 0 16px;
+  background: none;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+.slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--ember) 0 var(--fill), rgba(238, 245, 252, 0.12) var(--fill) 100%);
+}
+
+.slider::-moz-range-track {
+  height: 6px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--ember) 0 var(--fill), rgba(238, 245, 252, 0.12) var(--fill) 100%);
+}
+
+.slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 26px;
+  height: 26px;
+  margin-top: -10px;
+  border-radius: 50%;
+  background: var(--ice);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+.slider::-moz-range-thumb {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ice);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+.quick {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.quick__chip,
+.stepper__btn,
+.target__adjust button {
+  border: 1px solid rgba(238, 245, 252, 0.14);
+  background: rgba(238, 245, 252, 0.05);
+  color: var(--ice);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.3s, border-color 0.3s, color 0.3s, scale 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.quick__chip {
+  height: 40px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+
+.quick__chip.is-on {
+  background: var(--ice);
+  border-color: var(--ice);
+  color: var(--night-900);
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.stepper__value {
+  margin: 0;
+}
+
+.stepper__value span {
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--text-muted);
+  letter-spacing: 0;
+}
+
+.stepper__btn {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  font-size: 26px;
+  line-height: 1;
+}
+
+.stepper__btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.stepper__btn:not(:disabled):active,
+.quick__chip:active,
+.target__adjust button:active {
+  scale: 0.94;
+}
+
+.clock-input {
+  display: block;
+  width: 100%;
+  height: 64px;
+  margin-bottom: 14px;
+  padding: 0 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: rgba(7, 10, 18, 0.5);
+  color: var(--ice);
+  color-scheme: dark;
+  font: inherit;
+  font-size: 30px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.clock-input:focus-visible {
+  outline: none;
+  border-color: rgba(238, 245, 252, 0.6);
+}
+
+.target {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.target__adjust {
+  display: flex;
+  gap: 6px;
+}
+
+.target__adjust button {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.sheet__actions {
+  display: grid;
+  gap: 6px;
+}
+
+.sheet__save {
+  height: 56px;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--night-900);
+  background: linear-gradient(180deg, #ffffff 0%, #e8f0f8 100%);
+  box-shadow: inset 0 1px 0 #ffffff, 0 16px 44px -16px rgba(255, 150, 80, 0.4);
+  transition: transform 0.3s var(--ease-out);
+}
+
+.sheet__save:active {
+  transform: scale(0.98);
+}
+
+.sheet__clear {
+  height: 40px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--haze);
+}
+
+@media (hover: hover) {
+  .quick__chip:not(.is-on):hover,
+  .stepper__btn:not(:disabled):hover,
+  .target__adjust button:hover {
+    background-color: rgba(238, 245, 252, 0.1);
+    border-color: rgba(238, 245, 252, 0.28);
+  }
+  .sheet__clear:hover {
+    color: var(--ice);
+  }
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes sheet-down {
+  to {
+    transform: translateY(100%);
+  }
+}
