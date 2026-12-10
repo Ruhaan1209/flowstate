@@ -131,7 +131,7 @@
 /* ─────────────────────────────── Habits ─────────────────────────────── */
 .habits__head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   margin-bottom: 12px;
 }
@@ -141,6 +141,39 @@
   font-size: 20px;
   font-weight: 700;
   letter-spacing: -0.02em;
+}
+
+/* Habits title with its + beside it */
+.habits__title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.habits__add {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(238, 245, 252, 0.18);
+  background: rgba(238, 245, 252, 0.06);
+  color: var(--ice);
+  cursor: pointer;
+  transition: background-color 0.25s, border-color 0.25s, scale 0.2s var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.habits__add:active {
+  scale: 0.9;
+}
+
+@media (hover: hover) {
+  .habits__add:hover {
+    background-color: rgba(238, 245, 252, 0.12);
+    border-color: rgba(238, 245, 252, 0.32);
+  }
 }
 
 .habits__count,
@@ -306,15 +339,6 @@
   background: rgba(238, 245, 252, 0.2);
 }
 
-.sheet__eyebrow {
-  margin: 0 0 6px;
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--haze);
-}
-
 .sheet__title {
   margin: 0 0 22px;
   font-size: 24px;
@@ -444,26 +468,59 @@
   scale: 0.94;
 }
 
-.clock-input {
-  display: block;
-  width: 100%;
-  height: 64px;
-  margin-bottom: 14px;
-  padding: 0 18px;
-  border: 1px solid var(--line-strong);
-  border-radius: 16px;
-  background: rgba(7, 10, 18, 0.5);
-  color: var(--ice);
-  color-scheme: dark;
-  font: inherit;
-  font-size: 30px;
-  font-weight: 700;
+/* Wake-up time: big readout, then a swipeable row of times 15 minutes apart */
+.wake__value {
+  margin-bottom: 2px;
+}
+
+.wake__note {
+  margin: 0 0 16px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.wake__note.is-ok {
+  color: var(--peach);
+}
+
+.wake__times {
+  display: flex;
+  gap: 8px;
+  margin: 0 -7.5cqw 18px;
+  padding: 2px 7.5cqw 10px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 7.5cqw, #000 calc(100% - 7.5cqw), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 7.5cqw, #000 calc(100% - 7.5cqw), transparent);
+}
+
+.wake__times::-webkit-scrollbar {
+  display: none;
+}
+
+.wake__chip {
+  position: relative;
+  flex: none;
+  height: 44px;
+  padding: 0 14px;
+  white-space: nowrap;
+  scroll-snap-align: center;
   font-variant-numeric: tabular-nums;
 }
 
-.clock-input:focus-visible {
-  outline: none;
-  border-color: rgba(238, 245, 252, 0.6);
+/* The goal time gets a small dot underneath */
+.wake__chip.is-goal::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--peach);
 }
 
 .target {
@@ -554,4 +611,220 @@
   to {
     transform: translateY(100%);
   }
+}
+
+/* ─────────────────────────────── Habit library ─────────────────────────────── */
+.library {
+  display: grid;
+  gap: 18px;
+  max-height: 50cqh;
+  margin: 4px -4px 10px;
+  padding: 0 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  /* Rows fade out at the bottom edge instead of being cut off */
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent);
+  padding-bottom: 28px;
+}
+
+.library::-webkit-scrollbar {
+  display: none;
+}
+
+.library__heading {
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--haze);
+}
+
+.library__list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.library__item {
+  min-height: 58px;
+}
+
+/* Picked rows keep full-strength labels (a done habit's label dims on Today) */
+.library__item.is-done .habit__label {
+  color: var(--text);
+}
+
+.library__item.is-done {
+  border-color: rgba(238, 245, 252, 0.3);
+  background-color: rgba(238, 245, 252, 0.06);
+}
+
+.library__create {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 18px;
+  border: 1px dashed rgba(238, 245, 252, 0.24);
+  border-radius: 18px;
+  background: none;
+  color: var(--ice);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.25s, border-color 0.25s;
+}
+
+.library__create-icon {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(238, 245, 252, 0.1);
+}
+
+@media (hover: hover) {
+  .library__create:hover {
+    background-color: rgba(238, 245, 252, 0.05);
+    border-color: rgba(238, 245, 252, 0.4);
+  }
+}
+
+/* ─────────────────────────────── Create your own ─────────────────────────────── */
+.create {
+  display: grid;
+  margin-top: 4px;
+}
+
+.create__label {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.create__input {
+  width: 100%;
+  margin-bottom: 22px;
+  padding: 8px 0 10px;
+  border: 0;
+  border-bottom: 1.5px solid var(--line-strong);
+  border-radius: 0;
+  background: none;
+  color: var(--ice);
+  font: inherit;
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  caret-color: var(--ember);
+  outline: none;
+  transition: border-color 0.3s;
+}
+
+.create__input::placeholder {
+  color: var(--text-faint);
+}
+
+.create__input:focus,
+.create__input:focus-visible {
+  border-bottom-color: var(--ice);
+  outline: none; /* the brightening underline is the focus mark */
+}
+
+.create__kinds {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.create__kind {
+  display: grid;
+  gap: 3px;
+  padding: 12px 10px;
+  border: 1px solid rgba(238, 245, 252, 0.12);
+  border-radius: 16px;
+  background: rgba(7, 10, 18, 0.36);
+  color: var(--ice);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 0.25s, border-color 0.25s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.create__kind.is-on {
+  border-color: var(--ice);
+  background: rgba(238, 245, 252, 0.1);
+}
+
+.create__kind-label {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.create__kind-note {
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: var(--text-muted);
+}
+
+.create__target {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.stepper--small {
+  flex: none;
+  gap: 10px;
+}
+
+.stepper--small .stepper__btn {
+  width: 38px;
+  height: 38px;
+  font-size: 18px;
+}
+
+.stepper--small .stepper__value {
+  min-width: 2.2ch;
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.create__unit {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 17px;
+}
+
+.create__per-day {
+  flex: none;
+  font-size: 15px;
+  color: var(--text-muted);
+}
+
+.library__empty {
+  margin: 4px 0 20px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.sheet__save:disabled {
+  opacity: 0.4;
+  cursor: default;
+  transform: none;
 }
