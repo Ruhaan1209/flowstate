@@ -7,7 +7,31 @@
   animation: shell-in 0.7s var(--ease-out) both;
 }
 
+/* Sunset tint above the tab bar: an even band across the full width (no bright spot that
+   would draw the eye to one tab), muted, dissolving upward. Close stops keep it free of edges. */
+.shell__glow {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--tabbar-h) - 28px);
+  height: 34cqh;
+  pointer-events: none;
+  background: linear-gradient(
+    to top,
+    rgba(196, 124, 88, 0.2) 0%,
+    rgba(190, 120, 88, 0.17) 10%,
+    rgba(178, 114, 90, 0.13) 22%,
+    rgba(160, 106, 94, 0.09) 36%,
+    rgba(134, 96, 100, 0.055) 52%,
+    rgba(104, 86, 104, 0.028) 68%,
+    rgba(76, 74, 106, 0.01) 84%,
+    transparent 100%
+  );
+}
+
 .shell__pages {
+  position: relative;
+  z-index: 1;
   display: flex;
   height: 100%;
   overflow-x: auto;

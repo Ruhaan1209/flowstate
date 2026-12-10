@@ -93,6 +93,8 @@ export default function AppShell() {
   return (
     <Stage className="shell">
       <OverlayContext.Provider value={overlay}>
+        {/* A low sunset glow resting just above the tab bar, behind every page */}
+        <div className="shell__glow" aria-hidden="true" />
         <div ref={pagesRef} className="shell__pages">
           <section className="shell__page" aria-label="Today" inert={tab !== 0}>
             <Today />
