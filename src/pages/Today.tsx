@@ -1,12 +1,12 @@
 import { useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import FocusCard from '../components/FocusCard'
 import { OverlayContext } from '../components/overlay'
 import { HABITS, HABIT_GROUPS, focusGoalMinutes, type Habit } from '../content/habits'
 import { getCustomHabits, makeCustomHabit, saveCustomHabits, type CustomKind } from '../lib/customHabits'
 import { greeting } from '../lib/greeting'
 import { getAnswers, getName, saveAnswers } from '../lib/profile'
 import {
-  focusMinutes,
   focusStreak,
   formatClock,
   formatMinutes,
@@ -34,26 +34,6 @@ function Check() {
   return (
     <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
       <path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
-/** Progress ring toward the daily focus goal */
-function Ring({ value, goal }: { value: number; goal: number }) {
-  const r = 34
-  const c = 2 * Math.PI * r
-  const pct = Math.min(1, goal ? value / goal : 0)
-  return (
-    <svg className="ring" viewBox="0 0 80 80" width="80" height="80" aria-hidden="true">
-      <circle cx="40" cy="40" r={r} className="ring__track" />
-      <circle
-        cx="40"
-        cy="40"
-        r={r}
-        className={`ring__fill${pct >= 1 ? ' is-full' : ''}`}
-        strokeDasharray={c}
-        strokeDashoffset={c * (1 - pct)}
-      />
     </svg>
   )
 }
@@ -504,10 +484,8 @@ export default function Today() {
   const timed = habits.filter((h) => h.kind === 'timed')
   const goal = focusGoalMinutes(answers.focusTime?.[0])
   const day = log[today] ?? {}
-  const focused = focusMinutes(day)
   const dayStreak = focusStreak(log, goal, today)
   const doneCount = habits.filter((h) => day[h.id]?.done).length
-  const goalMet = focused >= goal
 
   const dateLabel = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
   const open = openId ? lookup[openId] : null
@@ -537,27 +515,8 @@ export default function Today() {
         </p>
       </header>
 
-      {/* Daily focus: every timed habit's minutes add up toward the goal from onboarding */}
-      <section className={`focus-card${goalMet ? ' is-met' : ''}`} aria-labelledby="focus-title">
-        <Ring value={focused} goal={goal} />
-        <div className="focus-card__text">
-          <h2 className="focus-card__title" id="focus-title">
-            Daily focus
-          </h2>
-          <p className="focus-card__value">
-            {formatMinutes(focused)} <span>of {formatMinutes(goal)}</span>
-          </p>
-          <p className="focus-card__note">
-            {goalMet
-              ? focused > goal
-                ? `Goal reached, ${formatMinutes(focused - goal)} over`
-                : 'Goal reached. Streak kept.'
-              : timed.length
-                ? `${timed.map((h) => h.label).join(', ')} count toward this`
-                : 'Focus sessions will count toward this'}
-          </p>
-        </div>
-      </section>
+      {/* Daily focus: every timed habit's minutes add up toward the goal from onboarding. Tap to see the split. */}
+      <FocusCard timed={timed} day={day} goal={goal} />
 
       <section className="habits" aria-labelledby="habits-title">
         <div className="habits__head">

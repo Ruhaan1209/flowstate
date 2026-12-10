@@ -1,0 +1,278 @@
+/* ─────────────────────────────── Daily focus card ───────────────────────────────
+   Closed: ring on the left, figures on the right. Open: the ring grows into a chart
+   at the top, with each habit's share listed under it. The size change is played by
+   FocusCard.tsx (FLIP); the pieces that appear fade up on the same iOS-style curve. */
+.focus-card {
+  --ios-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 20px 18px 18px;
+  margin-bottom: 30px;
+  overflow: hidden;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: rgba(7, 10, 18, 0.42);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  transition: scale 0.25s var(--ios-ease), border-color 0.3s, background-color 0.3s;
+}
+
+/* The whole card is the tap target */
+.focus-card__hit {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.focus-card__hit:focus-visible {
+  outline: 2px solid rgba(238, 245, 252, 0.6);
+  outline-offset: -2px;
+}
+
+.focus-card:has(.focus-card__hit:active) {
+  scale: 0.985;
+}
+
+@media (hover: hover) {
+  .focus-card:has(.focus-card__hit:hover) {
+    border-color: rgba(238, 245, 252, 0.2);
+  }
+}
+
+.focus-card.is-open {
+  grid-template-columns: 1fr;
+  gap: 0;
+  padding: 18px 20px 20px;
+  background: rgba(7, 10, 18, 0.5);
+}
+
+/* ── The ring ── */
+.focus-card__dial {
+  position: relative;
+  width: 80px;
+  height: 80px;
+  transform-origin: 0 0;
+}
+
+.focus-card.is-open .focus-card__dial {
+  justify-self: center;
+  width: 176px;
+  height: 176px;
+  margin: 10px 0 22px;
+}
+
+.ring {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.ring circle {
+  fill: none;
+  stroke-width: 6;
+}
+
+.ring__track {
+  stroke: rgba(238, 245, 252, 0.1);
+}
+
+.ring__slice {
+  stroke-linecap: round;
+  transition:
+    stroke-dasharray 0.56s var(--ios-ease),
+    stroke-dashoffset 0.56s var(--ios-ease),
+    stroke 0.45s ease;
+}
+
+/* Total in the middle of the open chart */
+.focus-card__center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 2px;
+  margin: 0;
+  text-align: center;
+  animation: focus-fade 0.4s 0.18s ease both;
+}
+
+.focus-card__center-value {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.focus-card__center-goal {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* ── Text ── */
+.focus-card__text {
+  animation: focus-fade 0.35s 0.08s ease both;
+}
+
+.focus-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  animation: focus-fade 0.35s 0.08s ease both;
+}
+
+.focus-card__title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--haze);
+}
+
+.focus-card__head .focus-card__title {
+  margin: 0;
+}
+
+/* A small chevron hints that the card opens */
+.focus-card__chevron {
+  display: inline-grid;
+  place-items: center;
+  color: var(--text-faint);
+  transition: rotate 0.4s var(--ios-ease);
+}
+
+.focus-card__chevron.is-up {
+  rotate: 180deg;
+}
+
+.focus-card__value {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.focus-card__value span {
+  white-space: nowrap; /* "of 1 h" stays together */
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-muted);
+  letter-spacing: 0;
+}
+
+.focus-card__note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.focus-card.is-met .focus-card__note {
+  color: var(--peach);
+}
+
+/* ── Breakdown list ── */
+.breakdown {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.breakdown__row {
+  display: grid;
+  grid-template-columns: 10px 1fr auto 3.2em;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+  animation: focus-rise 0.45s var(--ios-ease) both;
+  animation-delay: calc(0.14s + var(--i, 0) * 0.05s);
+}
+
+.breakdown__row:first-child {
+  border-top: 0;
+}
+
+.breakdown__swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.breakdown__label {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+
+.breakdown__minutes {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.breakdown__share {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+/* "Still to go" (toward the goal): an empty ring swatch, quieter text */
+.breakdown__row.is-left .breakdown__swatch {
+  box-sizing: border-box;
+  border: 1.5px solid rgba(238, 245, 252, 0.3);
+}
+
+.breakdown__row.is-left .breakdown__label {
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.breakdown__empty,
+.breakdown__note {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  text-align: center;
+  color: var(--text-muted);
+  animation: focus-rise 0.45s 0.14s var(--ios-ease) both;
+}
+
+.breakdown__note {
+  margin-top: 6px;
+  color: var(--peach);
+}
+
+@keyframes focus-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes focus-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-card *,
+  .focus-card {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
