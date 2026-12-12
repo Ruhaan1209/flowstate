@@ -2,10 +2,10 @@ import { useContext, useEffect, useRef, useState, type CSSProperties, type React
 import { createPortal } from 'react-dom'
 import FocusCard from '../components/FocusCard'
 import { OverlayContext } from '../components/overlay'
-import { HABITS, HABIT_GROUPS, focusGoalMinutes, type Habit } from '../content/habits'
-import { getCustomHabits, makeCustomHabit, saveCustomHabits, type CustomKind } from '../lib/customHabits'
+import { HABITS, HABIT_GROUPS, type Habit } from '../content/habits'
+import { makeCustomHabit, type CustomKind } from '../lib/customHabits'
 import { greeting } from '../lib/greeting'
-import { getAnswers, getName, saveAnswers } from '../lib/profile'
+import { getName } from '../lib/profile'
 import {
   focusStreak,
   formatClock,
@@ -14,7 +14,7 @@ import {
   type HabitEntry,
   type Settings,
 } from '../lib/tracker'
-import { useTracker } from '../lib/useTracker'
+import { answersStore, customHabitsStore, useHabits, useTracker } from '../lib/useTracker'
 import './Today.css'
 
 /* ─────────────────────────────── Small pieces ─────────────────────────────── */
@@ -459,30 +459,20 @@ function AddHabitsSheet({
 export default function Today() {
   const overlay = useContext(OverlayContext)
   const [name] = useState(getName)
-  const [answers, setAnswers] = useState(getAnswers)
   const { log, today, settings, setEntry, setSettings } = useTracker()
+  const { answers, custom, lookup, habitIds, habits, timed, goal } = useHabits()
   const [openId, setOpenId] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
 
-  const [custom, setCustom] = useState(getCustomHabits)
-  const lookup: Record<string, Habit> = { ...HABITS, ...Object.fromEntries(custom.map((h) => [h.id, h])) }
-
-  const habitIds = answers.habits ?? []
-  const habits = habitIds.map((id) => lookup[id]).filter(Boolean)
   // The habit list lives with the onboarding answers, so adding one here is the same as having picked it then
   const addHabits = (ids: string[]) => {
     const next = { ...answers, habits: [...habitIds, ...ids.filter((id) => !habitIds.includes(id))] }
-    setAnswers(next)
-    saveAnswers(next)
+    answersStore.set(next)
   }
   const createHabit = (habit: Habit) => {
-    const nextCustom = [...custom, habit]
-    setCustom(nextCustom)
-    saveCustomHabits(nextCustom)
+    customHabitsStore.set([...custom, habit])
     addHabits([habit.id])
   }
-  const timed = habits.filter((h) => h.kind === 'timed')
-  const goal = focusGoalMinutes(answers.focusTime?.[0])
   const day = log[today] ?? {}
   const dayStreak = focusStreak(log, goal, today)
   const doneCount = habits.filter((h) => day[h.id]?.done).length

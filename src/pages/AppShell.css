@@ -118,6 +118,31 @@
   }
 }
 
+/* A small ember dot on the Focus tab while a session is running */
+.tabbar__icon {
+  position: relative;
+  display: grid;
+}
+
+.tabbar__tab.is-running .tabbar__icon::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  right: -3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ember);
+  box-shadow: 0 0 0 2px rgba(7, 10, 18, 0.9);
+  animation: running-dot 2.4s ease-in-out infinite;
+}
+
+@keyframes running-dot {
+  50% {
+    opacity: 0.45;
+  }
+}
+
 .tabbar__tab svg {
   transition: transform 0.35s var(--ease-out);
 }

@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { OverlayContext } from '../components/overlay'
 import { Stage } from '../components/Stage'
+import Focus from './Focus'
 import Today from './Today'
+import { activeStore } from '../lib/focus'
+import { useStore } from '../lib/store'
 import './AppShell.css'
 
 const TABS: { id: string; label: string; icon: ReactNode }[] = [
@@ -64,6 +67,7 @@ export default function AppShell() {
   const pagesRef = useRef<HTMLDivElement>(null)
   const [tab, setTab] = useState(0)
   const [overlay, setOverlay] = useState<HTMLElement | null>(null)
+  const focusRunning = !!useStore(activeStore)
 
   useEffect(() => {
     const pages = pagesRef.current
@@ -100,7 +104,7 @@ export default function AppShell() {
             <Today />
           </section>
           <section className="shell__page" aria-label="Focus" inert={tab !== 1}>
-            <ComingSoon title="Focus">A calm timer for deep work. Every session counts toward your daily focus goal.</ComingSoon>
+            <Focus />
           </section>
           <section className="shell__page" aria-label="Progress" inert={tab !== 2}>
             <ComingSoon title="Progress">Your year at a glance, and where your time is going.</ComingSoon>
@@ -111,11 +115,11 @@ export default function AppShell() {
           {TABS.map((t, i) => (
             <button
               key={t.id}
-              className={`tabbar__tab${tab === i ? ' is-active' : ''}`}
+              className={`tabbar__tab${tab === i ? ' is-active' : ''}${t.id === 'focus' && focusRunning ? ' is-running' : ''}`}
               aria-current={tab === i ? 'page' : undefined}
               onClick={() => goTo(i)}
             >
-              {t.icon}
+              <span className="tabbar__icon">{t.icon}</span>
               <span>{t.label}</span>
             </button>
           ))}

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import type { Habit } from '../content/habits'
+import { GENERAL_FOCUS } from '../lib/focus'
 import type { DayLog } from '../lib/tracker'
 import { formatMinutes } from '../lib/tracker'
 import './FocusCard.css'
@@ -13,10 +14,12 @@ import './FocusCard.css'
 /*
  * Habit colours, in a fixed order. Checked against the dark card (#111a2b) for colour-blind
  * separation between neighbours, lightness and contrast. A habit keeps its colour by its
- * place among your timed habits; past the sixth they share a neutral "Other".
+ * place among your timed habits; past the sixth they share a neutral "Other". Focus
+ * sessions not tied to a habit ("General focus") are a soft ice-white of their own.
  */
 const SERIES = ['#e07f45', '#4f9ae6', '#e0699a', '#c48c2c', '#9a86ee', '#27b394']
-const OTHER = '#8a94a6'
+const GENERAL = '#c9d3e0'
+const OTHER = '#6b7385'
 
 /** iOS-style easing: quick to start, long soft settle */
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
@@ -40,6 +43,8 @@ function slicesFor(timed: Habit[], day: DayLog): Slice[] {
     else other += minutes
   })
   if (other) slices.push({ id: 'other', label: 'Other', minutes: other, color: OTHER })
+  const general = day[GENERAL_FOCUS]?.minutes ?? 0
+  if (general) slices.push({ id: GENERAL_FOCUS, label: 'General focus', minutes: general, color: GENERAL })
   return slices
 }
 
