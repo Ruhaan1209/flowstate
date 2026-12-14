@@ -5,12 +5,19 @@
   --gap: 3px;
   --day-col: 28px;
   --day-gap: 8px;
+  display: flex;
+  flex-direction: column;
   min-height: 100%;
   padding: calc(max(14px, env(safe-area-inset-top)) + 28px) var(--gutter) calc(var(--tabbar-h) + 28px);
 }
 
 .progress__header {
-  margin-bottom: 36px;
+  margin-bottom: 24px;
+}
+
+.progress__body {
+  margin: auto 0;
+  padding-bottom: 6cqh;
 }
 
 .progress__title {
