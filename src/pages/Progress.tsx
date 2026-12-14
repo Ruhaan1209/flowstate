@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { focusMinutes, formatMinutes, shiftDays } from '../lib/tracker'
 import { useHabits, useTracker } from '../lib/useTracker'
 import './Progress.css'
@@ -11,6 +11,12 @@ import './Progress.css'
 
 const WEEKS = 53
 const DAY_LABELS: (string | null)[] = [null, 'Mon', null, 'Wed', null, 'Fri', null]
+
+type Range = 'monthly' | 'weekly'
+const RANGES: { id: Range; label: string }[] = [
+  { id: 'monthly', label: 'Monthly' },
+  { id: 'weekly', label: 'Weekly' },
+]
 
 type Cell = {
   key: string
@@ -83,6 +89,7 @@ function levelFor(minutes: number, goal: number): 0 | 1 | 2 | 3 | 4 {
 export default function Progress() {
   const { log, today } = useTracker()
   const { goal } = useHabits()
+  const [range, setRange] = useState<Range>('monthly')
   const scrollerRef = useRef<HTMLDivElement>(null)
 
   const { weeks, months } = useMemo(() => buildCalendar(today), [today])
@@ -98,6 +105,21 @@ export default function Progress() {
       <header className="progress__header">
         <h1 className="progress__title">Progress</h1>
       </header>
+
+      <div className="progress__ranges" role="radiogroup" aria-label="Time range">
+        {RANGES.map((r) => (
+          <button
+            key={r.id}
+            type="button"
+            role="radio"
+            aria-checked={range === r.id}
+            className={`range-btn${range === r.id ? ' is-on' : ''}`}
+            onClick={() => setRange(r.id)}
+          >
+            {r.label}
+          </button>
+        ))}
+      </div>
 
       <section className="grid-card" aria-label="Focus activity grid">
         <div ref={scrollerRef} className="grid-scroller">

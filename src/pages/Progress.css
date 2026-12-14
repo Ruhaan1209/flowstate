@@ -10,7 +10,7 @@
 }
 
 .progress__header {
-  margin-bottom: 24px;
+  margin-bottom: 36px;
 }
 
 .progress__title {
@@ -19,6 +19,48 @@
   font-weight: 800;
   letter-spacing: -0.035em;
   line-height: 1.02;
+}
+
+/* ─────────────────────────────── Range buttons ─────────────────────────────── */
+.progress__ranges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.range-btn {
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(238, 245, 252, 0.1);
+  background: rgba(238, 245, 252, 0.03);
+  color: var(--text-faint);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background 0.25s var(--ease-out),
+    border-color 0.25s var(--ease-out),
+    color 0.25s var(--ease-out),
+    box-shadow 0.25s var(--ease-out);
+}
+
+@media (hover: hover) {
+  .range-btn:not(.is-on):hover {
+    border-color: rgba(238, 245, 252, 0.16);
+    background: rgba(238, 245, 252, 0.06);
+    color: var(--text-muted);
+  }
+}
+
+.range-btn.is-on {
+  border-color: rgba(238, 245, 252, 0.26);
+  background: rgba(238, 245, 252, 0.12);
+  color: var(--ice);
+  box-shadow: 0 0 14px rgba(238, 245, 252, 0.08);
 }
 
 /* ─────────────────────────────── Activity grid ─────────────────────────────── */
