@@ -1,4 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { OverlayContext } from '../components/overlay'
+import Postcard, { PostcardArt } from '../components/Postcard'
+import { GENERAL_FOCUS, sessionsStore, type Session } from '../lib/focus'
+import { skyName } from '../lib/sky'
+import { useStore } from '../lib/store'
 import { focusMinutes, formatMinutes, shiftDays } from '../lib/tracker'
 import { useHabits, useTracker } from '../lib/useTracker'
 import './Progress.css'
@@ -8,6 +14,9 @@ import './Progress.css'
  * - Weekly: from the start of the current week (Sun) through today
  * - Monthly: the last 30 days, aligned to a Sun–Sat grid
  * - Yearly: the last 53 weeks (Sun–Sat columns), scrollable
+ *
+ * Below the grid sits a horizontal strip of sunset postcards earned from Focus sessions
+ * in the active range. Tap any postcard to inspect and flip it.
  */
 
 const WEEKS = 53
@@ -27,12 +36,14 @@ type Cell = {
   outside: boolean
 }
 
+type DaySession = Session & { day: string }
+
 function parseKey(key: string): Date {
   const [y, m, d] = key.split('-').map(Number)
   return new Date(y, m - 1, d)
 }
 
-function buildYear(todayKey: string): { weeks: Cell[][]; months: { col: number; label: string }[] } {
+function buildYear(todayKey: string): { weeks: Cell[][]; months: { col: number; label: string }[]; startKey: string } {
   const todayDow = parseKey(todayKey).getDay()
   const endOffset = 6 - todayDow
   const startKey = shiftDays(todayKey, endOffset - (WEEKS * 7 - 1))
@@ -72,11 +83,11 @@ function buildYear(todayKey: string): { weeks: Cell[][]; months: { col: number; 
     weeks.push(col)
   }
 
-  return { weeks, months }
+  return { weeks, months, startKey }
 }
 
 /** Last 30 days inclusive, aligned to Sun–Sat rows */
-function buildMonth(todayKey: string): { cells: Cell[]; startDate: Date; endDate: Date } {
+function buildMonth(todayKey: string): { cells: Cell[]; startKey: string; startDate: Date; endDate: Date } {
   const startKey = shiftDays(todayKey, -29)
   const startDate = parseKey(startKey)
   const endDate = parseKey(todayKey)
@@ -95,11 +106,11 @@ function buildMonth(todayKey: string): { cells: Cell[]; startDate: Date; endDate
     cursor = shiftDays(cursor, 1)
   }
 
-  return { cells, startDate, endDate }
+  return { cells, startKey, startDate, endDate }
 }
 
 /** Start of the current week (Sun) through today, with the rest of the week as upcoming slots */
-function buildWeek(todayKey: string): { cells: Cell[]; startDate: Date; endDate: Date } {
+function buildWeek(todayKey: string): { cells: Cell[]; startKey: string; startDate: Date; endDate: Date } {
   const endDate = parseKey(todayKey)
   const sundayKey = shiftDays(todayKey, -endDate.getDay())
   const startDate = parseKey(sundayKey)
@@ -114,7 +125,7 @@ function buildWeek(todayKey: string): { cells: Cell[]; startDate: Date; endDate:
     })
   }
 
-  return { cells, startDate, endDate }
+  return { cells, startKey: sundayKey, startDate, endDate }
 }
 
 function levelFor(minutes: number, goal: number): 0 | 1 | 2 | 3 | 4 {
@@ -131,15 +142,38 @@ function formatSpan(start: Date, end: Date): string {
   return start.getTime() === end.getTime() ? fmt(end) : `${fmt(start)} – ${fmt(end)}`
 }
 
+function emptyHeading(range: Range): string {
+  if (range === 'weekly') return 'No postcards this week yet'
+  if (range === 'monthly') return 'No postcards this month yet'
+  return 'No postcards yet'
+}
+
 export default function Progress() {
   const { log, today } = useTracker()
-  const { goal } = useHabits()
+  const { goal, lookup } = useHabits()
+  const allSessions = useStore(sessionsStore)
+  const overlay = useContext(OverlayContext)
   const [range, setRange] = useState<Range>('yearly')
+  const [inspected, setInspected] = useState<DaySession | null>(null)
   const scrollerRef = useRef<HTMLDivElement>(null)
 
   const year = useMemo(() => buildYear(today), [today])
   const month = useMemo(() => buildMonth(today), [today])
   const week = useMemo(() => buildWeek(today), [today])
+
+  const labelOf = (id: string) => (id === GENERAL_FOCUS ? 'General focus' : (lookup[id]?.label ?? 'Focus'))
+
+  // Sessions in the selected range, newest first
+  const postcards = useMemo<DaySession[]>(() => {
+    const startKey = range === 'weekly' ? week.startKey : range === 'monthly' ? month.startKey : year.startKey
+    const items: DaySession[] = []
+    for (const [day, list] of Object.entries(allSessions)) {
+      if (day < startKey || day > today) continue
+      for (const s of list) items.push({ ...s, day })
+    }
+    items.sort((a, b) => b.startedAt - a.startedAt)
+    return items
+  }, [allSessions, range, week.startKey, month.startKey, year.startKey, today])
 
   // Start the yearly grid scrolled to the right so the most recent weeks are in view
   useEffect(() => {
@@ -147,6 +181,14 @@ export default function Progress() {
     const el = scrollerRef.current
     if (el) el.scrollLeft = el.scrollWidth
   }, [today, range])
+
+  // Escape closes the inspected postcard
+  useEffect(() => {
+    if (!inspected) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setInspected(null)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [inspected])
 
   const describe = (cell: Cell, minutes: number) => {
     const dateLabel = cell.date.toLocaleDateString(undefined, {
@@ -163,151 +205,216 @@ export default function Progress() {
         <h1 className="progress__title">Progress</h1>
       </header>
 
-      <div className="progress__body">
-        <div className="progress__ranges" role="radiogroup" aria-label="Time range">
-          {RANGES.map((r) => (
-            <button
-              key={r.id}
-              type="button"
-              role="radio"
-              aria-checked={range === r.id}
-              className={`range-btn${range === r.id ? ' is-on' : ''}`}
-              onClick={() => setRange(r.id)}
-            >
-              {r.label}
-            </button>
-          ))}
-        </div>
+      <div className="progress__ranges" role="radiogroup" aria-label="Time range">
+        {RANGES.map((r) => (
+          <button
+            key={r.id}
+            type="button"
+            role="radio"
+            aria-checked={range === r.id}
+            className={`range-btn${range === r.id ? ' is-on' : ''}`}
+            onClick={() => setRange(r.id)}
+          >
+            {r.label}
+          </button>
+        ))}
+      </div>
 
-        <section className="grid-card" aria-label="Focus activity grid">
-        <div className="grid-stage">
-          {range === 'yearly' && (
-            <div ref={scrollerRef} className="grid-scroller">
-              <div className="grid-inner">
-                <div className="grid-months" aria-hidden="true">
-                  {year.months.map((m) => (
-                    <span key={`${m.col}-${m.label}`} className="grid-months__label" style={{ gridColumnStart: m.col + 1 }}>
-                      {m.label}
-                    </span>
-                  ))}
-                </div>
-
-                <div className="grid-body">
-                  <div className="grid-days" aria-hidden="true">
-                    {DAY_LABELS.map((label, i) => (
-                      <span key={i} className="grid-days__label">
-                        {label ?? ''}
+      <section className="grid-card" aria-label="Focus activity grid">
+          <div className="grid-stage">
+            {range === 'yearly' && (
+              <div ref={scrollerRef} className="grid-scroller">
+                <div className="grid-inner">
+                  <div className="grid-months" aria-hidden="true">
+                    {year.months.map((m) => (
+                      <span key={`${m.col}-${m.label}`} className="grid-months__label" style={{ gridColumnStart: m.col + 1 }}>
+                        {m.label}
                       </span>
                     ))}
                   </div>
 
-                  <div className="grid-cells" role="grid" aria-label="Daily focus over the past year">
-                    {year.weeks.map((col, w) => (
-                      <div key={w} className="grid-col" role="rowgroup">
-                        {col.map((cell) => {
-                          if (cell.outside) {
-                            return <span key={cell.key} className="grid-cell is-future" aria-hidden="true" />
-                          }
-                          const minutes = focusMinutes(log[cell.key])
-                          const level = levelFor(minutes, goal)
-                          const desc = describe(cell, minutes)
-                          return (
-                            <span
-                              key={cell.key}
-                              role="gridcell"
-                              className={`grid-cell is-l${level}${cell.key === today ? ' is-today' : ''}`}
-                              title={desc}
-                              aria-label={desc}
-                            />
-                          )
-                        })}
-                      </div>
-                    ))}
+                  <div className="grid-body">
+                    <div className="grid-days" aria-hidden="true">
+                      {DAY_LABELS.map((label, i) => (
+                        <span key={i} className="grid-days__label">
+                          {label ?? ''}
+                        </span>
+                      ))}
+                    </div>
+
+                    <div className="grid-cells" role="grid" aria-label="Daily focus over the past year">
+                      {year.weeks.map((col, w) => (
+                        <div key={w} className="grid-col" role="rowgroup">
+                          {col.map((cell) => {
+                            if (cell.outside) {
+                              return <span key={cell.key} className="grid-cell is-future" aria-hidden="true" />
+                            }
+                            const minutes = focusMinutes(log[cell.key])
+                            const level = levelFor(minutes, goal)
+                            const desc = describe(cell, minutes)
+                            return (
+                              <span
+                                key={cell.key}
+                                role="gridcell"
+                                className={`grid-cell is-l${level}${cell.key === today ? ' is-today' : ''}`}
+                                title={desc}
+                                aria-label={desc}
+                              />
+                            )
+                          })}
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {range === 'monthly' && (
-            <div className="grid-cal grid-cal--month">
-              <div className="grid-weekdays" aria-hidden="true">
-                {WEEKDAY_SHORT.map((d) => (
-                  <span key={d}>{d[0]}</span>
-                ))}
+            {range === 'monthly' && (
+              <div className="grid-cal grid-cal--month">
+                <div className="grid-weekdays" aria-hidden="true">
+                  {WEEKDAY_SHORT.map((d) => (
+                    <span key={d}>{d[0]}</span>
+                  ))}
+                </div>
+                <div className="grid-cal__cells" role="grid" aria-label="Daily focus over the last month">
+                  {month.cells.map((cell) => {
+                    if (cell.outside) {
+                      return <span key={cell.key} className="grid-tile is-outside" aria-hidden="true" />
+                    }
+                    const minutes = focusMinutes(log[cell.key])
+                    const level = levelFor(minutes, goal)
+                    const desc = describe(cell, minutes)
+                    return (
+                      <span
+                        key={cell.key}
+                        role="gridcell"
+                        className={`grid-tile is-l${level}${cell.key === today ? ' is-today' : ''}`}
+                        title={desc}
+                        aria-label={desc}
+                      />
+                    )
+                  })}
+                </div>
               </div>
-              <div className="grid-cal__cells" role="grid" aria-label="Daily focus over the last month">
-                {month.cells.map((cell) => {
-                  if (cell.outside) {
-                    return <span key={cell.key} className="grid-tile is-outside" aria-hidden="true" />
-                  }
-                  const minutes = focusMinutes(log[cell.key])
-                  const level = levelFor(minutes, goal)
-                  const desc = describe(cell, minutes)
-                  return (
-                    <span
-                      key={cell.key}
-                      role="gridcell"
-                      className={`grid-tile is-l${level}${cell.key === today ? ' is-today' : ''}`}
-                      title={desc}
-                      aria-label={desc}
-                    />
-                  )
-                })}
-              </div>
-            </div>
-          )}
+            )}
 
-          {range === 'weekly' && (
-            <div className="grid-cal grid-cal--week">
-              <div className="grid-weekdays" aria-hidden="true">
-                {WEEKDAY_SHORT.map((d) => (
-                  <span key={d}>{d}</span>
-                ))}
+            {range === 'weekly' && (
+              <div className="grid-cal grid-cal--week">
+                <div className="grid-weekdays" aria-hidden="true">
+                  {WEEKDAY_SHORT.map((d) => (
+                    <span key={d}>{d}</span>
+                  ))}
+                </div>
+                <div className="grid-cal__cells" role="grid" aria-label="Daily focus this week">
+                  {week.cells.map((cell) => {
+                    if (cell.outside) {
+                      return <span key={cell.key} className="grid-tile is-upcoming" aria-hidden="true" />
+                    }
+                    const minutes = focusMinutes(log[cell.key])
+                    const level = levelFor(minutes, goal)
+                    const desc = describe(cell, minutes)
+                    return (
+                      <span
+                        key={cell.key}
+                        role="gridcell"
+                        className={`grid-tile is-l${level}${cell.key === today ? ' is-today' : ''}`}
+                        title={desc}
+                        aria-label={desc}
+                      />
+                    )
+                  })}
+                </div>
               </div>
-              <div className="grid-cal__cells" role="grid" aria-label="Daily focus this week">
-                {week.cells.map((cell) => {
-                  if (cell.outside) {
-                    return <span key={cell.key} className="grid-tile is-upcoming" aria-hidden="true" />
-                  }
-                  const minutes = focusMinutes(log[cell.key])
-                  const level = levelFor(minutes, goal)
-                  const desc = describe(cell, minutes)
-                  return (
-                    <span
-                      key={cell.key}
-                      role="gridcell"
-                      className={`grid-tile is-l${level}${cell.key === today ? ' is-today' : ''}`}
-                      title={desc}
-                      aria-label={desc}
-                    />
-                  )
-                })}
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="grid-footer">
-          <span className="grid-span">
-            {range === 'weekly'
-              ? formatSpan(week.startDate, week.endDate)
-              : range === 'monthly'
-                ? formatSpan(month.startDate, month.endDate)
-                : ''}
-          </span>
-          <div className="grid-legend" aria-hidden="true">
-            <span>Less</span>
-            <span className="grid-cell is-l0" />
-            <span className="grid-cell is-l1" />
-            <span className="grid-cell is-l2" />
-            <span className="grid-cell is-l3" />
-            <span className="grid-cell is-l4" />
-            <span>More</span>
+            )}
           </div>
-        </div>
+
+          <div className="grid-footer">
+            <span className="grid-span">
+              {range === 'weekly'
+                ? formatSpan(week.startDate, week.endDate)
+                : range === 'monthly'
+                  ? formatSpan(month.startDate, month.endDate)
+                  : ''}
+            </span>
+            <div className="grid-legend" aria-hidden="true">
+              <span>Less</span>
+              <span className="grid-cell is-l0" />
+              <span className="grid-cell is-l1" />
+              <span className="grid-cell is-l2" />
+              <span className="grid-cell is-l3" />
+              <span className="grid-cell is-l4" />
+              <span>More</span>
+            </div>
+          </div>
         </section>
-      </div>
+
+        <section className="postcards" aria-labelledby="postcards-title">
+          <div className="postcards__head">
+            <h2 className="postcards__title" id="postcards-title">
+              Postcards
+            </h2>
+            {postcards.length > 0 && (
+              <span className="postcards__count">
+                {postcards.length} {postcards.length === 1 ? 'sky' : 'skies'}
+              </span>
+            )}
+          </div>
+
+          {postcards.length > 0 ? (
+            <>
+              <div className="postcards__strip">
+                {postcards.map((s) => (
+                  <button
+                    key={s.startedAt}
+                    type="button"
+                    className="postcards__item"
+                    onClick={() => setInspected(s)}
+                    aria-label={`Inspect ${skyName(s.minutes)} postcard: ${formatMinutes(s.minutes)} of ${labelOf(s.habitId)}`}
+                  >
+                    <PostcardArt minutes={s.minutes} habitLabel={labelOf(s.habitId)} startedAt={s.startedAt} />
+                  </button>
+                ))}
+              </div>
+              {postcards.length > 3 && <p className="postcards__hint">Swipe to view all</p>}
+            </>
+          ) : (
+          <div className="postcards__empty">
+            <span className="postcards__empty-swatch" aria-hidden="true" />
+            <div>
+              <p className="postcards__empty-title">{emptyHeading(range)}</p>
+              <p className="postcards__empty-sub">Finish a Focus session to collect a sunset sky.</p>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {inspected &&
+        overlay &&
+        createPortal(
+          <div className="postcard-modal" role="dialog" aria-modal="true" aria-label="Sunset postcard">
+            <button type="button" className="postcard-modal__scrim" aria-label="Close" onClick={() => setInspected(null)} />
+            <div className="postcard-modal__body">
+              <div className="postcard-modal__card">
+                <Postcard
+                  minutes={inspected.minutes}
+                  habitLabel={labelOf(inspected.habitId)}
+                  startedAt={inspected.startedAt}
+                  dayFocus={focusMinutes(log[inspected.day])}
+                  goal={goal}
+                  reveal
+                />
+              </div>
+              <p className="postcard-modal__hint">
+                {skyName(inspected.minutes)} <span>· tap to flip</span>
+              </p>
+              <button type="button" className="postcard-modal__close" onClick={() => setInspected(null)}>
+                Close
+              </button>
+            </div>
+          </div>,
+          overlay,
+        )}
     </div>
   )
 }
