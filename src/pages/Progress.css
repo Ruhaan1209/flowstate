@@ -311,6 +311,12 @@
   display: none;
 }
 
+.postcards__hint {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
 .postcards__item {
   flex: none;
   width: 112px;

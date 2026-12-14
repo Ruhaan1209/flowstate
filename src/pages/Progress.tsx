@@ -362,20 +362,23 @@ export default function Progress() {
           </div>
 
           {postcards.length > 0 ? (
-            <div className="postcards__strip">
-              {postcards.map((s) => (
-                <button
-                  key={s.startedAt}
-                  type="button"
-                  className="postcards__item"
-                  onClick={() => setInspected(s)}
-                  aria-label={`Inspect ${skyName(s.minutes)} postcard: ${formatMinutes(s.minutes)} of ${labelOf(s.habitId)}`}
-                >
-                  <PostcardArt minutes={s.minutes} habitLabel={labelOf(s.habitId)} startedAt={s.startedAt} />
-                </button>
-              ))}
-            </div>
-        ) : (
+            <>
+              <div className="postcards__strip">
+                {postcards.map((s) => (
+                  <button
+                    key={s.startedAt}
+                    type="button"
+                    className="postcards__item"
+                    onClick={() => setInspected(s)}
+                    aria-label={`Inspect ${skyName(s.minutes)} postcard: ${formatMinutes(s.minutes)} of ${labelOf(s.habitId)}`}
+                  >
+                    <PostcardArt minutes={s.minutes} habitLabel={labelOf(s.habitId)} startedAt={s.startedAt} />
+                  </button>
+                ))}
+              </div>
+              {postcards.length > 3 && <p className="postcards__hint">Swipe to view all</p>}
+            </>
+          ) : (
           <div className="postcards__empty">
             <span className="postcards__empty-swatch" aria-hidden="true" />
             <div>
