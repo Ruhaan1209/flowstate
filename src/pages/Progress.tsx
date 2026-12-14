@@ -5,7 +5,7 @@ import Postcard, { PostcardArt } from '../components/Postcard'
 import { GENERAL_FOCUS, sessionsStore, type Session } from '../lib/focus'
 import { skyName } from '../lib/sky'
 import { useStore } from '../lib/store'
-import { focusMinutes, formatMinutes, shiftDays } from '../lib/tracker'
+import { focusMinutes, focusStreak, formatMinutes, shiftDays } from '../lib/tracker'
 import { useHabits, useTracker } from '../lib/useTracker'
 import './Progress.css'
 
@@ -148,6 +148,23 @@ function emptyHeading(range: Range): string {
   return 'No postcards yet'
 }
 
+function rangeLabel(range: Range): string {
+  if (range === 'weekly') return 'Focused this week'
+  if (range === 'monthly') return 'Focused this month'
+  return 'Focused this year'
+}
+
+function Flame({ size = 17 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
+      <path
+        d="M12 2.8c.4 3-1.6 4.6-3 6.3C7.6 10.8 6.5 12.6 6.5 15a5.5 5.5 0 0 0 11 0c0-2.2-1-3.9-2.2-5.2-.3 1.4-1 2.4-2.1 2.9.6-3.5-.2-7.2-1.2-9.9Z"
+        fill="currentColor"
+      />
+    </svg>
+  )
+}
+
 export default function Progress() {
   const { log, today } = useTracker()
   const { goal, lookup } = useHabits()
@@ -162,10 +179,21 @@ export default function Progress() {
   const week = useMemo(() => buildWeek(today), [today])
 
   const labelOf = (id: string) => (id === GENERAL_FOCUS ? 'General focus' : (lookup[id]?.label ?? 'Focus'))
+  const startKey = range === 'weekly' ? week.startKey : range === 'monthly' ? month.startKey : year.startKey
+  const streak = focusStreak(log, goal, today)
+
+  // Total focus minutes in the selected range
+  const totalMinutes = useMemo(() => {
+    let sum = 0
+    for (const [day, entry] of Object.entries(log)) {
+      if (day < startKey || day > today) continue
+      sum += focusMinutes(entry)
+    }
+    return sum
+  }, [log, startKey, today])
 
   // Sessions in the selected range, newest first
   const postcards = useMemo<DaySession[]>(() => {
-    const startKey = range === 'weekly' ? week.startKey : range === 'monthly' ? month.startKey : year.startKey
     const items: DaySession[] = []
     for (const [day, list] of Object.entries(allSessions)) {
       if (day < startKey || day > today) continue
@@ -173,7 +201,7 @@ export default function Progress() {
     }
     items.sort((a, b) => b.startedAt - a.startedAt)
     return items
-  }, [allSessions, range, week.startKey, month.startKey, year.startKey, today])
+  }, [allSessions, startKey, today])
 
   // Start the yearly grid scrolled to the right so the most recent weeks are in view
   useEffect(() => {
@@ -203,6 +231,13 @@ export default function Progress() {
     <div className="progress">
       <header className="progress__header">
         <h1 className="progress__title">Progress</h1>
+        <p
+          className={`progress-streak${streak === 0 ? ' is-cold' : ''}`}
+          aria-label={streak === 1 ? '1-day focus streak' : `${streak}-day focus streak`}
+        >
+          <Flame />
+          <span>{streak}</span>
+        </p>
       </header>
 
       <div className="progress__ranges" role="radiogroup" aria-label="Time range">
@@ -348,6 +383,13 @@ export default function Progress() {
             </div>
           </div>
         </section>
+
+        <div className="progress__mid">
+          <div className="progress-total">
+            <p className="progress-total__value">{totalMinutes > 0 ? formatMinutes(totalMinutes) : '0 min'}</p>
+            <p className="progress-total__label">{rangeLabel(range)}</p>
+          </div>
+        </div>
 
         <section className="postcards" aria-labelledby="postcards-title">
           <div className="postcards__head">

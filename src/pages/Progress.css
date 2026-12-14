@@ -12,6 +12,10 @@
 }
 
 .progress__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   margin-bottom: 20px;
 }
 
@@ -21,6 +25,30 @@
   font-weight: 800;
   letter-spacing: -0.035em;
   line-height: 1.02;
+}
+
+/* Slightly larger than Today's streak chip */
+.progress-streak {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  margin: 0;
+  padding: 0 15px 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 152, 77, 0.28);
+  background: rgba(255, 152, 77, 0.1);
+  color: var(--peach);
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-streak.is-cold {
+  border-color: var(--line);
+  background: rgba(238, 245, 252, 0.04);
+  color: var(--text-faint);
 }
 
 /* ─────────────────────────────── Range buttons ─────────────────────────────── */
@@ -267,6 +295,32 @@
 
 .grid-legend > span:last-child {
   margin-left: 3px;
+}
+
+/* ─────────────────────────────── Middle stats ─────────────────────────────── */
+.progress__mid {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.progress-total__value {
+  margin: 0;
+  font-size: clamp(28px, 8cqw, 34px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  color: var(--ice);
+}
+
+.progress-total__label {
+  margin: 5px 0 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(238, 245, 252, 0.62);
 }
 
 /* ─────────────────────────────── Postcards strip ─────────────────────────────── */
