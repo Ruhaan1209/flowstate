@@ -4,35 +4,38 @@ import { useHabits, useTracker } from '../lib/useTracker'
 import './Progress.css'
 
 /**
- * Progress: a plain GitHub-style activity grid covering the last 52 weeks (plus the current week).
- * Columns are weeks (Sun–Sat), rows are days of the week, and each cell's intensity reflects
- * that day's logged focus minutes relative to the daily goal.
+ * Progress: a GitHub-style activity grid with three ranges:
+ * - Weekly: from the start of the current week (Sun) through today
+ * - Monthly: the last 30 days, aligned to a Sun–Sat grid
+ * - Yearly: the last 53 weeks (Sun–Sat columns), scrollable
  */
 
 const WEEKS = 53
 const DAY_LABELS: (string | null)[] = [null, 'Mon', null, 'Wed', null, 'Fri', null]
+const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
-type Range = 'monthly' | 'weekly'
+type Range = 'weekly' | 'monthly' | 'yearly'
 const RANGES: { id: Range; label: string }[] = [
-  { id: 'monthly', label: 'Monthly' },
   { id: 'weekly', label: 'Weekly' },
+  { id: 'monthly', label: 'Monthly' },
+  { id: 'yearly', label: 'Yearly' },
 ]
 
 type Cell = {
   key: string
   date: Date
-  future: boolean
+  outside: boolean
 }
 
-function buildCalendar(todayKey: string): { weeks: Cell[][]; months: { col: number; label: string }[] } {
-  const [y, m, d] = todayKey.split('-').map(Number)
-  const todayDate = new Date(y, m - 1, d)
-  const todayDow = todayDate.getDay() // 0 = Sun ... 6 = Sat
+function parseKey(key: string): Date {
+  const [y, m, d] = key.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
 
-  // End on Saturday of the current week so every column has 7 rows
+function buildYear(todayKey: string): { weeks: Cell[][]; months: { col: number; label: string }[] } {
+  const todayDow = parseKey(todayKey).getDay()
   const endOffset = 6 - todayDow
-  const totalDays = WEEKS * 7
-  const startKey = shiftDays(todayKey, endOffset - (totalDays - 1))
+  const startKey = shiftDays(todayKey, endOffset - (WEEKS * 7 - 1))
 
   const weeks: Cell[][] = []
   const months: { col: number; label: string }[] = []
@@ -42,18 +45,13 @@ function buildCalendar(todayKey: string): { weeks: Cell[][]; months: { col: numb
     const col: Cell[] = []
     for (let dow = 0; dow < 7; dow++) {
       const key = shiftDays(startKey, w * 7 + dow)
-      const [cy, cm, cd] = key.split('-').map(Number)
-      const date = new Date(cy, cm - 1, cd)
-      const future = key > todayKey
-      col.push({ key, date, future })
+      col.push({ key, date: parseKey(key), outside: key > todayKey })
     }
 
-    // Label the month on the first week where a new month begins (using the first day of that week, or the 1st of the month)
-    const firstOfMonth = col.find((c) => !c.future && c.date.getDate() === 1)
+    const firstOfMonth = col.find((c) => !c.outside && c.date.getDate() === 1)
     if (firstOfMonth) {
       const monthIdx = firstOfMonth.date.getMonth()
       if (monthIdx !== lastMonth) {
-        // Avoid overlapping labels if the previous label is right next door
         const prev = months[months.length - 1]
         if (!prev || w - prev.col >= 3) {
           months.push({
@@ -77,6 +75,48 @@ function buildCalendar(todayKey: string): { weeks: Cell[][]; months: { col: numb
   return { weeks, months }
 }
 
+/** Last 30 days inclusive, aligned to Sun–Sat rows */
+function buildMonth(todayKey: string): { cells: Cell[]; startDate: Date; endDate: Date } {
+  const startKey = shiftDays(todayKey, -29)
+  const startDate = parseKey(startKey)
+  const endDate = parseKey(todayKey)
+
+  const gridStartKey = shiftDays(startKey, -startDate.getDay())
+  const gridEndKey = shiftDays(todayKey, 6 - endDate.getDay())
+
+  const cells: Cell[] = []
+  let cursor = gridStartKey
+  while (cursor <= gridEndKey) {
+    cells.push({
+      key: cursor,
+      date: parseKey(cursor),
+      outside: cursor < startKey || cursor > todayKey,
+    })
+    cursor = shiftDays(cursor, 1)
+  }
+
+  return { cells, startDate, endDate }
+}
+
+/** Start of the current week (Sun) through today, with the rest of the week as upcoming slots */
+function buildWeek(todayKey: string): { cells: Cell[]; startDate: Date; endDate: Date } {
+  const endDate = parseKey(todayKey)
+  const sundayKey = shiftDays(todayKey, -endDate.getDay())
+  const startDate = parseKey(sundayKey)
+
+  const cells: Cell[] = []
+  for (let i = 0; i < 7; i++) {
+    const key = shiftDays(sundayKey, i)
+    cells.push({
+      key,
+      date: parseKey(key),
+      outside: key > todayKey,
+    })
+  }
+
+  return { cells, startDate, endDate }
+}
+
 function levelFor(minutes: number, goal: number): 0 | 1 | 2 | 3 | 4 {
   if (minutes <= 0) return 0
   const ratio = minutes / Math.max(1, goal)
@@ -86,19 +126,36 @@ function levelFor(minutes: number, goal: number): 0 | 1 | 2 | 3 | 4 {
   return 4
 }
 
+function formatSpan(start: Date, end: Date): string {
+  const fmt = (d: Date) => d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  return start.getTime() === end.getTime() ? fmt(end) : `${fmt(start)} – ${fmt(end)}`
+}
+
 export default function Progress() {
   const { log, today } = useTracker()
   const { goal } = useHabits()
-  const [range, setRange] = useState<Range>('monthly')
+  const [range, setRange] = useState<Range>('yearly')
   const scrollerRef = useRef<HTMLDivElement>(null)
 
-  const { weeks, months } = useMemo(() => buildCalendar(today), [today])
+  const year = useMemo(() => buildYear(today), [today])
+  const month = useMemo(() => buildMonth(today), [today])
+  const week = useMemo(() => buildWeek(today), [today])
 
-  // Start scrolled to the right so the most recent weeks (including today) are in view
+  // Start the yearly grid scrolled to the right so the most recent weeks are in view
   useEffect(() => {
+    if (range !== 'yearly') return
     const el = scrollerRef.current
     if (el) el.scrollLeft = el.scrollWidth
-  }, [today])
+  }, [today, range])
+
+  const describe = (cell: Cell, minutes: number) => {
+    const dateLabel = cell.date.toLocaleDateString(undefined, {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    })
+    return minutes > 0 ? `${dateLabel} · ${formatMinutes(minutes)}` : `${dateLabel} · No focus logged`
+  }
 
   return (
     <div className="progress">
@@ -122,56 +179,125 @@ export default function Progress() {
       </div>
 
       <section className="grid-card" aria-label="Focus activity grid">
-        <div ref={scrollerRef} className="grid-scroller">
-          <div className="grid-inner">
-            <div className="grid-months" aria-hidden="true">
-              {months.map((m) => (
-                <span key={`${m.col}-${m.label}`} className="grid-months__label" style={{ gridColumnStart: m.col + 1 }}>
-                  {m.label}
-                </span>
-              ))}
-            </div>
-
-            <div className="grid-body">
-              <div className="grid-days" aria-hidden="true">
-                {DAY_LABELS.map((label, i) => (
-                  <span key={i} className="grid-days__label">
-                    {label ?? ''}
+        {range === 'yearly' && (
+          <div ref={scrollerRef} className="grid-scroller">
+            <div className="grid-inner">
+              <div className="grid-months" aria-hidden="true">
+                {year.months.map((m) => (
+                  <span key={`${m.col}-${m.label}`} className="grid-months__label" style={{ gridColumnStart: m.col + 1 }}>
+                    {m.label}
                   </span>
                 ))}
               </div>
 
-              <div className="grid-cells" role="grid" aria-label="Daily focus over the past year">
-                {weeks.map((week, w) => (
-                  <div key={w} className="grid-col" role="rowgroup">
-                    {week.map((cell) => {
-                      if (cell.future) {
-                        return <span key={cell.key} className="grid-cell is-future" aria-hidden="true" />
-                      }
-                      const minutes = focusMinutes(log[cell.key])
-                      const level = levelFor(minutes, goal)
-                      const dateLabel = cell.date.toLocaleDateString(undefined, {
-                        month: 'short',
-                        day: 'numeric',
-                        year: 'numeric',
-                      })
-                      const desc = minutes > 0 ? `${dateLabel} · ${formatMinutes(minutes)}` : `${dateLabel} · No focus logged`
-                      return (
-                        <span
-                          key={cell.key}
-                          role="gridcell"
-                          className={`grid-cell is-l${level}${cell.key === today ? ' is-today' : ''}`}
-                          title={desc}
-                          aria-label={desc}
-                        />
-                      )
-                    })}
-                  </div>
-                ))}
+              <div className="grid-body">
+                <div className="grid-days" aria-hidden="true">
+                  {DAY_LABELS.map((label, i) => (
+                    <span key={i} className="grid-days__label">
+                      {label ?? ''}
+                    </span>
+                  ))}
+                </div>
+
+                <div className="grid-cells" role="grid" aria-label="Daily focus over the past year">
+                  {year.weeks.map((col, w) => (
+                    <div key={w} className="grid-col" role="rowgroup">
+                      {col.map((cell) => {
+                        if (cell.outside) {
+                          return <span key={cell.key} className="grid-cell is-future" aria-hidden="true" />
+                        }
+                        const minutes = focusMinutes(log[cell.key])
+                        const level = levelFor(minutes, goal)
+                        const desc = describe(cell, minutes)
+                        return (
+                          <span
+                            key={cell.key}
+                            role="gridcell"
+                            className={`grid-cell is-l${level}${cell.key === today ? ' is-today' : ''}`}
+                            title={desc}
+                            aria-label={desc}
+                          />
+                        )
+                      })}
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
-        </div>
+        )}
+
+        {range === 'monthly' && (
+          <div className="grid-cal">
+            <p className="grid-span">{formatSpan(month.startDate, month.endDate)}</p>
+            <div className="grid-weekdays" aria-hidden="true">
+              {WEEKDAY_SHORT.map((d) => (
+                <span key={d}>{d[0]}</span>
+              ))}
+            </div>
+            <div className="grid-cal__cells" role="grid" aria-label="Daily focus over the last month">
+              {month.cells.map((cell) => {
+                if (cell.outside) {
+                  return <span key={cell.key} className="grid-tile is-outside" aria-hidden="true" />
+                }
+                const minutes = focusMinutes(log[cell.key])
+                const level = levelFor(minutes, goal)
+                const desc = describe(cell, minutes)
+                return (
+                  <span
+                    key={cell.key}
+                    role="gridcell"
+                    className={`grid-tile is-l${level}${cell.key === today ? ' is-today' : ''}`}
+                    title={desc}
+                    aria-label={desc}
+                  >
+                    <span className="grid-tile__day" aria-hidden="true">
+                      {cell.date.getDate()}
+                    </span>
+                  </span>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
+        {range === 'weekly' && (
+          <div className="grid-cal">
+            <p className="grid-span">{formatSpan(week.startDate, week.endDate)}</p>
+            <div className="grid-weekdays" aria-hidden="true">
+              {WEEKDAY_SHORT.map((d) => (
+                <span key={d}>{d}</span>
+              ))}
+            </div>
+            <div className="grid-cal__cells" role="grid" aria-label="Daily focus this week">
+              {week.cells.map((cell) => {
+                if (cell.outside) {
+                  return (
+                    <span key={cell.key} className="grid-tile is-upcoming" aria-hidden="true">
+                      <span className="grid-tile__day">{cell.date.getDate()}</span>
+                    </span>
+                  )
+                }
+                const minutes = focusMinutes(log[cell.key])
+                const level = levelFor(minutes, goal)
+                const desc = describe(cell, minutes)
+                return (
+                  <span
+                    key={cell.key}
+                    role="gridcell"
+                    className={`grid-tile is-l${level}${cell.key === today ? ' is-today' : ''}`}
+                    title={desc}
+                    aria-label={desc}
+                  >
+                    <span className="grid-tile__day" aria-hidden="true">
+                      {cell.date.getDate()}
+                    </span>
+                  </span>
+                )
+              })}
+            </div>
+          </div>
+        )}
 
         <div className="grid-legend" aria-hidden="true">
           <span>Less</span>

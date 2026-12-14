@@ -143,28 +143,95 @@
   background: transparent;
 }
 
-.grid-cell.is-l0 {
+.grid-cell.is-l0,
+.grid-tile.is-l0 {
   background: rgba(238, 245, 252, 0.06);
 }
 
-.grid-cell.is-l1 {
+.grid-cell.is-l1,
+.grid-tile.is-l1 {
   background: rgba(255, 152, 77, 0.25);
 }
 
-.grid-cell.is-l2 {
+.grid-cell.is-l2,
+.grid-tile.is-l2 {
   background: rgba(255, 152, 77, 0.48);
 }
 
-.grid-cell.is-l3 {
+.grid-cell.is-l3,
+.grid-tile.is-l3 {
   background: rgba(255, 152, 77, 0.74);
 }
 
-.grid-cell.is-l4 {
+.grid-cell.is-l4,
+.grid-tile.is-l4 {
   background: var(--peach);
 }
 
-.grid-cell.is-today {
+.grid-cell.is-today,
+.grid-tile.is-today {
   box-shadow: inset 0 0 0 1px rgba(238, 245, 252, 0.55);
+}
+
+/* ── Monthly & Weekly calendar grids ── */
+.grid-span {
+  margin: 0 0 12px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--text-faint);
+}
+
+.grid-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin-bottom: 6px;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text-faint);
+}
+
+.grid-cal__cells {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.grid-tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  background: rgba(238, 245, 252, 0.06);
+}
+
+.grid-tile.is-outside {
+  background: transparent;
+}
+
+.grid-tile.is-upcoming {
+  background: transparent;
+  border: 1px dashed rgba(238, 245, 252, 0.1);
+}
+
+.grid-tile__day {
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: rgba(238, 245, 252, 0.55);
+}
+
+.grid-tile.is-upcoming .grid-tile__day {
+  color: rgba(238, 245, 252, 0.2);
+}
+
+.grid-tile.is-l3 .grid-tile__day,
+.grid-tile.is-l4 .grid-tile__day {
+  color: rgba(7, 10, 18, 0.78);
+  font-weight: 600;
 }
 
 .grid-legend {
