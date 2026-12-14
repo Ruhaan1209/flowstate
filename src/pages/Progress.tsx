@@ -179,134 +179,131 @@ export default function Progress() {
       </div>
 
       <section className="grid-card" aria-label="Focus activity grid">
-        {range === 'yearly' && (
-          <div ref={scrollerRef} className="grid-scroller">
-            <div className="grid-inner">
-              <div className="grid-months" aria-hidden="true">
-                {year.months.map((m) => (
-                  <span key={`${m.col}-${m.label}`} className="grid-months__label" style={{ gridColumnStart: m.col + 1 }}>
-                    {m.label}
-                  </span>
+        <div className="grid-stage">
+          {range === 'yearly' && (
+            <div ref={scrollerRef} className="grid-scroller">
+              <div className="grid-inner">
+                <div className="grid-months" aria-hidden="true">
+                  {year.months.map((m) => (
+                    <span key={`${m.col}-${m.label}`} className="grid-months__label" style={{ gridColumnStart: m.col + 1 }}>
+                      {m.label}
+                    </span>
+                  ))}
+                </div>
+
+                <div className="grid-body">
+                  <div className="grid-days" aria-hidden="true">
+                    {DAY_LABELS.map((label, i) => (
+                      <span key={i} className="grid-days__label">
+                        {label ?? ''}
+                      </span>
+                    ))}
+                  </div>
+
+                  <div className="grid-cells" role="grid" aria-label="Daily focus over the past year">
+                    {year.weeks.map((col, w) => (
+                      <div key={w} className="grid-col" role="rowgroup">
+                        {col.map((cell) => {
+                          if (cell.outside) {
+                            return <span key={cell.key} className="grid-cell is-future" aria-hidden="true" />
+                          }
+                          const minutes = focusMinutes(log[cell.key])
+                          const level = levelFor(minutes, goal)
+                          const desc = describe(cell, minutes)
+                          return (
+                            <span
+                              key={cell.key}
+                              role="gridcell"
+                              className={`grid-cell is-l${level}${cell.key === today ? ' is-today' : ''}`}
+                              title={desc}
+                              aria-label={desc}
+                            />
+                          )
+                        })}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {range === 'monthly' && (
+            <div className="grid-cal grid-cal--month">
+              <div className="grid-weekdays" aria-hidden="true">
+                {WEEKDAY_SHORT.map((d) => (
+                  <span key={d}>{d[0]}</span>
                 ))}
               </div>
-
-              <div className="grid-body">
-                <div className="grid-days" aria-hidden="true">
-                  {DAY_LABELS.map((label, i) => (
-                    <span key={i} className="grid-days__label">
-                      {label ?? ''}
-                    </span>
-                  ))}
-                </div>
-
-                <div className="grid-cells" role="grid" aria-label="Daily focus over the past year">
-                  {year.weeks.map((col, w) => (
-                    <div key={w} className="grid-col" role="rowgroup">
-                      {col.map((cell) => {
-                        if (cell.outside) {
-                          return <span key={cell.key} className="grid-cell is-future" aria-hidden="true" />
-                        }
-                        const minutes = focusMinutes(log[cell.key])
-                        const level = levelFor(minutes, goal)
-                        const desc = describe(cell, minutes)
-                        return (
-                          <span
-                            key={cell.key}
-                            role="gridcell"
-                            className={`grid-cell is-l${level}${cell.key === today ? ' is-today' : ''}`}
-                            title={desc}
-                            aria-label={desc}
-                          />
-                        )
-                      })}
-                    </div>
-                  ))}
-                </div>
+              <div className="grid-cal__cells" role="grid" aria-label="Daily focus over the last month">
+                {month.cells.map((cell) => {
+                  if (cell.outside) {
+                    return <span key={cell.key} className="grid-tile is-outside" aria-hidden="true" />
+                  }
+                  const minutes = focusMinutes(log[cell.key])
+                  const level = levelFor(minutes, goal)
+                  const desc = describe(cell, minutes)
+                  return (
+                    <span
+                      key={cell.key}
+                      role="gridcell"
+                      className={`grid-tile is-l${level}${cell.key === today ? ' is-today' : ''}`}
+                      title={desc}
+                      aria-label={desc}
+                    />
+                  )
+                })}
               </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {range === 'monthly' && (
-          <div className="grid-cal">
-            <p className="grid-span">{formatSpan(month.startDate, month.endDate)}</p>
-            <div className="grid-weekdays" aria-hidden="true">
-              {WEEKDAY_SHORT.map((d) => (
-                <span key={d}>{d[0]}</span>
-              ))}
-            </div>
-            <div className="grid-cal__cells" role="grid" aria-label="Daily focus over the last month">
-              {month.cells.map((cell) => {
-                if (cell.outside) {
-                  return <span key={cell.key} className="grid-tile is-outside" aria-hidden="true" />
-                }
-                const minutes = focusMinutes(log[cell.key])
-                const level = levelFor(minutes, goal)
-                const desc = describe(cell, minutes)
-                return (
-                  <span
-                    key={cell.key}
-                    role="gridcell"
-                    className={`grid-tile is-l${level}${cell.key === today ? ' is-today' : ''}`}
-                    title={desc}
-                    aria-label={desc}
-                  >
-                    <span className="grid-tile__day" aria-hidden="true">
-                      {cell.date.getDate()}
-                    </span>
-                  </span>
-                )
-              })}
-            </div>
-          </div>
-        )}
-
-        {range === 'weekly' && (
-          <div className="grid-cal">
-            <p className="grid-span">{formatSpan(week.startDate, week.endDate)}</p>
-            <div className="grid-weekdays" aria-hidden="true">
-              {WEEKDAY_SHORT.map((d) => (
-                <span key={d}>{d}</span>
-              ))}
-            </div>
-            <div className="grid-cal__cells" role="grid" aria-label="Daily focus this week">
-              {week.cells.map((cell) => {
-                if (cell.outside) {
+          {range === 'weekly' && (
+            <div className="grid-cal grid-cal--week">
+              <div className="grid-weekdays" aria-hidden="true">
+                {WEEKDAY_SHORT.map((d) => (
+                  <span key={d}>{d}</span>
+                ))}
+              </div>
+              <div className="grid-cal__cells" role="grid" aria-label="Daily focus this week">
+                {week.cells.map((cell) => {
+                  if (cell.outside) {
+                    return <span key={cell.key} className="grid-tile is-upcoming" aria-hidden="true" />
+                  }
+                  const minutes = focusMinutes(log[cell.key])
+                  const level = levelFor(minutes, goal)
+                  const desc = describe(cell, minutes)
                   return (
-                    <span key={cell.key} className="grid-tile is-upcoming" aria-hidden="true">
-                      <span className="grid-tile__day">{cell.date.getDate()}</span>
-                    </span>
+                    <span
+                      key={cell.key}
+                      role="gridcell"
+                      className={`grid-tile is-l${level}${cell.key === today ? ' is-today' : ''}`}
+                      title={desc}
+                      aria-label={desc}
+                    />
                   )
-                }
-                const minutes = focusMinutes(log[cell.key])
-                const level = levelFor(minutes, goal)
-                const desc = describe(cell, minutes)
-                return (
-                  <span
-                    key={cell.key}
-                    role="gridcell"
-                    className={`grid-tile is-l${level}${cell.key === today ? ' is-today' : ''}`}
-                    title={desc}
-                    aria-label={desc}
-                  >
-                    <span className="grid-tile__day" aria-hidden="true">
-                      {cell.date.getDate()}
-                    </span>
-                  </span>
-                )
-              })}
+                })}
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
-        <div className="grid-legend" aria-hidden="true">
-          <span>Less</span>
-          <span className="grid-cell is-l0" />
-          <span className="grid-cell is-l1" />
-          <span className="grid-cell is-l2" />
-          <span className="grid-cell is-l3" />
-          <span className="grid-cell is-l4" />
-          <span>More</span>
+        <div className="grid-footer">
+          <span className="grid-span">
+            {range === 'weekly'
+              ? formatSpan(week.startDate, week.endDate)
+              : range === 'monthly'
+                ? formatSpan(month.startDate, month.endDate)
+                : ''}
+          </span>
+          <div className="grid-legend" aria-hidden="true">
+            <span>Less</span>
+            <span className="grid-cell is-l0" />
+            <span className="grid-cell is-l1" />
+            <span className="grid-cell is-l2" />
+            <span className="grid-cell is-l3" />
+            <span className="grid-cell is-l4" />
+            <span>More</span>
+          </div>
         </div>
       </section>
     </div>

@@ -1,7 +1,7 @@
 /* ─────────────────────────────── Progress ─────────────────────────────── */
 .progress {
   --gutter: 7.5cqw;
-  --cell: 11px;
+  --cell: 12px;
   --gap: 3px;
   --day-col: 28px;
   --day-gap: 8px;
@@ -61,6 +61,14 @@
   border-radius: 16px;
   border: 1px solid var(--line);
   background: rgba(7, 10, 18, 0.42);
+}
+
+/* Fixed stage height so Weekly, Monthly, and Yearly keep the exact same card size */
+.grid-stage {
+  height: 128px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .grid-scroller {
@@ -174,37 +182,49 @@
 }
 
 /* ── Monthly & Weekly calendar grids ── */
-.grid-span {
-  margin: 0 0 12px;
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  color: var(--text-faint);
+.grid-cal {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+}
+
+.grid-cal--month {
+  --tile-gap: 4px;
+  --tile-radius: 4px;
+}
+
+.grid-cal--week {
+  --tile-gap: 6px;
+  --tile-radius: 8px;
 }
 
 .grid-weekdays {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 6px;
+  gap: var(--tile-gap);
   margin-bottom: 6px;
   text-align: center;
   font-size: 10px;
   font-weight: 500;
   color: var(--text-faint);
+  line-height: 1;
+  flex: none;
 }
 
 .grid-cal__cells {
+  flex: 1;
+  min-height: 0;
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 6px;
+  grid-auto-rows: 1fr;
+  gap: var(--tile-gap);
 }
 
 .grid-tile {
-  position: relative;
-  display: grid;
-  place-items: center;
-  aspect-ratio: 1;
-  border-radius: 6px;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--tile-radius);
   background: rgba(238, 245, 252, 0.06);
 }
 
@@ -213,25 +233,21 @@
 }
 
 .grid-tile.is-upcoming {
-  background: transparent;
-  border: 1px dashed rgba(238, 245, 252, 0.1);
+  background: rgba(238, 245, 252, 0.025);
 }
 
-.grid-tile__day {
-  font-size: 11px;
+.grid-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+}
+
+.grid-span {
+  font-size: 10px;
   font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  color: rgba(238, 245, 252, 0.55);
-}
-
-.grid-tile.is-upcoming .grid-tile__day {
-  color: rgba(238, 245, 252, 0.2);
-}
-
-.grid-tile.is-l3 .grid-tile__day,
-.grid-tile.is-l4 .grid-tile__day {
-  color: rgba(7, 10, 18, 0.78);
-  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-faint);
 }
 
 .grid-legend {
@@ -239,7 +255,6 @@
   align-items: center;
   justify-content: flex-end;
   gap: 4px;
-  margin-top: 10px;
   font-size: 10px;
   color: var(--text-faint);
 }
