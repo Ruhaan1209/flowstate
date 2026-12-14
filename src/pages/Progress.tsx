@@ -205,23 +205,22 @@ export default function Progress() {
         <h1 className="progress__title">Progress</h1>
       </header>
 
-      <div className="progress__body">
-        <div className="progress__ranges" role="radiogroup" aria-label="Time range">
-          {RANGES.map((r) => (
-            <button
-              key={r.id}
-              type="button"
-              role="radio"
-              aria-checked={range === r.id}
-              className={`range-btn${range === r.id ? ' is-on' : ''}`}
-              onClick={() => setRange(r.id)}
-            >
-              {r.label}
-            </button>
-          ))}
-        </div>
+      <div className="progress__ranges" role="radiogroup" aria-label="Time range">
+        {RANGES.map((r) => (
+          <button
+            key={r.id}
+            type="button"
+            role="radio"
+            aria-checked={range === r.id}
+            className={`range-btn${range === r.id ? ' is-on' : ''}`}
+            onClick={() => setRange(r.id)}
+          >
+            {r.label}
+          </button>
+        ))}
+      </div>
 
-        <section className="grid-card" aria-label="Focus activity grid">
+      <section className="grid-card" aria-label="Focus activity grid">
           <div className="grid-stage">
             {range === 'yearly' && (
               <div ref={scrollerRef} className="grid-scroller">
@@ -376,17 +375,16 @@ export default function Progress() {
                 </button>
               ))}
             </div>
-          ) : (
-            <div className="postcards__empty">
-              <span className="postcards__empty-swatch" aria-hidden="true" />
-              <div>
-                <p className="postcards__empty-title">{emptyHeading(range)}</p>
-                <p className="postcards__empty-sub">Finish a Focus session to collect a sunset sky.</p>
-              </div>
+        ) : (
+          <div className="postcards__empty">
+            <span className="postcards__empty-swatch" aria-hidden="true" />
+            <div>
+              <p className="postcards__empty-title">{emptyHeading(range)}</p>
+              <p className="postcards__empty-sub">Finish a Focus session to collect a sunset sky.</p>
             </div>
-          )}
-        </section>
-      </div>
+          </div>
+        )}
+      </section>
 
       {inspected &&
         overlay &&

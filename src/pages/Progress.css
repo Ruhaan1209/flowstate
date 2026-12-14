@@ -12,12 +12,7 @@
 }
 
 .progress__header {
-  margin-bottom: 24px;
-}
-
-.progress__body {
-  margin: auto 0;
-  padding-bottom: 6cqh;
+  margin-bottom: 20px;
 }
 
 .progress__title {
@@ -276,7 +271,8 @@
 
 /* ─────────────────────────────── Postcards strip ─────────────────────────────── */
 .postcards {
-  margin-top: 28px;
+  margin-top: auto;
+  padding-top: 28px;
 }
 
 .postcards__head {
@@ -303,8 +299,7 @@
 .postcards__strip {
   display: flex;
   gap: 12px;
-  margin: 0 calc(var(--gutter) * -1);
-  padding: 4px var(--gutter) 12px;
+  padding: 4px 0 6px;
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-x: contain;
