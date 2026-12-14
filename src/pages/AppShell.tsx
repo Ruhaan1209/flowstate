@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { OverlayContext } from '../components/overlay'
 import { Stage } from '../components/Stage'
 import Focus from './Focus'
+import Progress from './Progress'
 import Today from './Today'
 import { activeStore } from '../lib/focus'
 import { useStore } from '../lib/store'
@@ -49,15 +50,6 @@ const TABS: { id: string; label: string; icon: ReactNode }[] = [
     ),
   },
 ]
-
-function ComingSoon({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="soon">
-      <h1 className="soon__title">{title}</h1>
-      <p className="soon__text">{children}</p>
-    </div>
-  )
-}
 
 /**
  * The app after onboarding: three pages side by side. Swipe between them, or tap the tab bar,
@@ -107,7 +99,7 @@ export default function AppShell() {
             <Focus />
           </section>
           <section className="shell__page" aria-label="Progress" inert={tab !== 2}>
-            <ComingSoon title="Progress">Your year at a glance, and where your time is going.</ComingSoon>
+            <Progress />
           </section>
         </div>
 
