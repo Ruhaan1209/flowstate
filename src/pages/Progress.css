@@ -13,18 +13,24 @@
 
 .progress__header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 20px;
 }
 
 .progress__title {
-  margin: 0;
+  margin: 0 0 6px;
   font-size: clamp(32px, 9.4cqw, 40px);
   font-weight: 800;
   letter-spacing: -0.035em;
   line-height: 1.02;
+}
+
+.progress__sub {
+  margin: 0;
+  font-size: 15px;
+  color: var(--text-muted);
 }
 
 /* Slightly larger than Today's streak chip */
@@ -87,6 +93,7 @@
 
 /* ─────────────────────────────── Activity grid ─────────────────────────────── */
 .grid-card {
+  margin-bottom: 16px;
   padding: 16px 14px 14px;
   border-radius: 16px;
   border: 1px solid var(--line);
@@ -297,36 +304,9 @@
   margin-left: 3px;
 }
 
-/* ─────────────────────────────── Middle stats ─────────────────────────────── */
-.progress__mid {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  margin-top: 18px;
-}
-
-.progress-total__value {
-  margin: 0;
-  font-size: clamp(28px, 8cqw, 34px);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.05;
-  font-variant-numeric: tabular-nums;
-  color: var(--ice);
-}
-
-.progress-total__label {
-  margin: 5px 0 0;
-  font-size: 12px;
-  font-weight: 500;
-  color: rgba(238, 245, 252, 0.62);
-}
-
 /* ─────────────────────────────── Postcards strip ─────────────────────────────── */
 .postcards {
-  margin-top: auto;
-  padding-top: 28px;
+  margin-top: 16px;
 }
 
 .postcards__head {
@@ -373,11 +353,11 @@
 
 .postcards__item {
   flex: none;
-  width: 112px;
+  width: 134px;
   aspect-ratio: 200 / 260;
   padding: 0;
   border: 0;
-  border-radius: 14px;
+  border-radius: 16px;
   overflow: hidden;
   background: none;
   cursor: pointer;

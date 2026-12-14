@@ -2,6 +2,7 @@ import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { OverlayContext } from '../components/overlay'
 import Postcard, { PostcardArt } from '../components/Postcard'
+import RangeFocusCard from '../components/RangeFocusCard'
 import { GENERAL_FOCUS, sessionsStore, type Session } from '../lib/focus'
 import { skyName } from '../lib/sky'
 import { useStore } from '../lib/store'
@@ -148,10 +149,10 @@ function emptyHeading(range: Range): string {
   return 'No postcards yet'
 }
 
-function rangeLabel(range: Range): string {
-  if (range === 'weekly') return 'Focused this week'
-  if (range === 'monthly') return 'Focused this month'
-  return 'Focused this year'
+function periodLabel(range: Range): string {
+  if (range === 'weekly') return 'this week'
+  if (range === 'monthly') return 'this month'
+  return 'this year'
 }
 
 function Flame({ size = 17 }: { size?: number }) {
@@ -167,7 +168,7 @@ function Flame({ size = 17 }: { size?: number }) {
 
 export default function Progress() {
   const { log, today } = useTracker()
-  const { goal, lookup } = useHabits()
+  const { goal, lookup, timed } = useHabits()
   const allSessions = useStore(sessionsStore)
   const overlay = useContext(OverlayContext)
   const [range, setRange] = useState<Range>('yearly')
@@ -181,16 +182,6 @@ export default function Progress() {
   const labelOf = (id: string) => (id === GENERAL_FOCUS ? 'General focus' : (lookup[id]?.label ?? 'Focus'))
   const startKey = range === 'weekly' ? week.startKey : range === 'monthly' ? month.startKey : year.startKey
   const streak = focusStreak(log, goal, today)
-
-  // Total focus minutes in the selected range
-  const totalMinutes = useMemo(() => {
-    let sum = 0
-    for (const [day, entry] of Object.entries(log)) {
-      if (day < startKey || day > today) continue
-      sum += focusMinutes(entry)
-    }
-    return sum
-  }, [log, startKey, today])
 
   // Sessions in the selected range, newest first
   const postcards = useMemo<DaySession[]>(() => {
@@ -230,7 +221,10 @@ export default function Progress() {
   return (
     <div className="progress">
       <header className="progress__header">
-        <h1 className="progress__title">Progress</h1>
+        <div>
+          <h1 className="progress__title">Progress</h1>
+          <p className="progress__sub">Take a look at your stats</p>
+        </div>
         <p
           className={`progress-streak${streak === 0 ? ' is-cold' : ''}`}
           aria-label={streak === 1 ? '1-day focus streak' : `${streak}-day focus streak`}
@@ -384,12 +378,7 @@ export default function Progress() {
           </div>
         </section>
 
-        <div className="progress__mid">
-          <div className="progress-total">
-            <p className="progress-total__value">{totalMinutes > 0 ? formatMinutes(totalMinutes) : '0 min'}</p>
-            <p className="progress-total__label">{rangeLabel(range)}</p>
-          </div>
-        </div>
+        <RangeFocusCard timed={timed} log={log} startKey={startKey} endKey={today} periodLabel={periodLabel(range)} />
 
         <section className="postcards" aria-labelledby="postcards-title">
           <div className="postcards__head">
