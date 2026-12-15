@@ -1,23 +1,23 @@
-import { useState } from 'react'
-import { LayoutAnimation, Platform, Pressable, StyleSheet, Text, UIManager, View } from 'react-native'
+import { BlurView } from 'expo-blur'
+import { useEffect, useRef, useState } from 'react'
+import { Animated, Easing, Modal, Pressable, StyleSheet, Text, View } from 'react-native'
 import Svg, { Circle } from 'react-native-svg'
 import type { Habit } from '../content/habits'
 import { GENERAL_FOCUS } from '../lib/focus'
 import { hapticSelection } from '../lib/haptics'
+import { nativeDriver, useReducedMotion } from '../lib/motion'
 import type { DayLog } from '../lib/tracker'
 import { formatMinutes } from '../lib/tracker'
 import { colors, focusColors, fonts } from '../theme'
 import { ChevronIcon } from './Icons'
-
-if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
-  UIManager.setLayoutAnimationEnabledExperimental(true)
-}
+import { useFrameDimensions } from './PhoneFrame'
+import { PressableScale } from './PressableScale'
 
 /**
- * Daily focus card. Collapsed, the ring shows progress toward the goal, split into one colour
- * per timed habit so you can see at a glance where the time went. Tap it and the card
- * opens up: the ring grows into a chart of where today's focus time went, one colour per
- * timed habit, with a list of each habit's time and share below it.
+ * Daily focus card. The ring shows progress toward the goal, split into one colour per timed
+ * habit so you can see at a glance where the time went. Tap it and a panel fades up in the
+ * middle of the screen, the standard iOS way, while everything behind it blurs: a large ring
+ * and each habit's time and share. Tap anywhere outside the panel to close it.
  */
 const SERIES = focusColors.series
 const GENERAL = focusColors.general
@@ -45,20 +45,51 @@ function slicesFor(timed: Habit[], day: DayLog): Slice[] {
   return slices
 }
 
+/** UIKit's default presentation curve and timings: quick to start, long soft landing, no overshoot. */
+const IOS_EASE = Easing.bezier(0.32, 0.72, 0, 1)
+const IOS_PRESENT = 380
+const IOS_DISMISS = 260
+
 export default function FocusCard({ timed, day, goal }: { timed: Habit[]; day: DayLog; goal: number }) {
   const [open, setOpen] = useState(false)
+  const progress = useRef(new Animated.Value(0)).current
+  const closing = useRef(false)
+  const reduced = useReducedMotion()
+  const { width, height } = useFrameDimensions()
+  // The card is the hero of the Today page: the ring scales with the screen, within limits.
+  const cardRing = Math.round(Math.max(120, Math.min(width * 0.36, height * 0.165, 150)))
+
+  useEffect(() => {
+    if (!open) return
+    Animated.timing(progress, {
+      toValue: 1,
+      duration: IOS_PRESENT,
+      easing: IOS_EASE,
+      useNativeDriver: nativeDriver,
+    }).start()
+  }, [open, progress])
 
   const slices = slicesFor(timed, day)
   const focused = slices.reduce((sum, s) => sum + s.minutes, 0)
   const goalMet = focused >= goal
   const whole = Math.max(goal, focused, 1)
 
-  const toggle = () => {
+  const show = () => {
     hapticSelection()
-    if (Platform.OS !== 'web') {
-      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut)
-    }
-    setOpen((o) => !o)
+    closing.current = false
+    progress.setValue(0)
+    setOpen(true)
+  }
+
+  const hide = () => {
+    if (closing.current) return
+    closing.current = true
+    Animated.timing(progress, {
+      toValue: 0,
+      duration: IOS_DISMISS,
+      easing: IOS_EASE,
+      useNativeDriver: nativeDriver,
+    }).start(() => setOpen(false))
   }
 
   let start = 0
@@ -74,8 +105,6 @@ export default function FocusCard({ timed, day, goal }: { timed: Habit[]; day: D
     return arc
   })
 
-  const dialSize = open ? 176 : 80
-
   const note = goalMet
     ? focused > goal
       ? `Goal reached, ${formatMinutes(focused - goal)} over`
@@ -84,136 +113,186 @@ export default function FocusCard({ timed, day, goal }: { timed: Habit[]; day: D
       ? `${timed.map((h) => h.label).join(', ')} count toward this`
       : 'Focus sessions will count toward this'
 
-  const renderRing = () => (
-    <View style={[styles.dial, { width: dialSize, height: dialSize }, open && styles.dialOpen]}>
-      <Svg width={dialSize} height={dialSize} viewBox="0 0 80 80" style={styles.ring}>
-        <Circle cx={40} cy={40} r={R} fill="none" stroke="rgba(238, 245, 252, 0.1)" strokeWidth={STROKE} />
-        {arcs.map((arc) => (
-          <Circle
-            key={arc.id}
-            cx={40}
-            cy={40}
-            r={R}
-            fill="none"
-            stroke={arc.color}
-            strokeWidth={STROKE}
-            strokeLinecap="round"
-            strokeDasharray={`${arc.dash} ${C}`}
-            strokeDashoffset={arc.offset}
-          />
-        ))}
-      </Svg>
-      {open && (
+  const renderRing = (dialSize: number) => {
+    return (
+      <View style={[styles.dial, { width: dialSize, height: dialSize }]}>
+        <Svg width={dialSize} height={dialSize} viewBox="0 0 80 80" style={styles.ring}>
+          <Circle cx={40} cy={40} r={R} fill="none" stroke="rgba(238, 245, 252, 0.1)" strokeWidth={STROKE} />
+          {arcs.map((arc) => (
+            <Circle
+              key={arc.id}
+              cx={40}
+              cy={40}
+              r={R}
+              fill="none"
+              stroke={arc.color}
+              strokeWidth={STROKE}
+              strokeLinecap="round"
+              strokeDasharray={`${arc.dash} ${C}`}
+              strokeDashoffset={arc.offset}
+            />
+          ))}
+        </Svg>
         <View style={styles.center} pointerEvents="none">
-          <Text style={styles.centerValue}>{formatMinutes(focused)}</Text>
+          <Text style={[styles.centerValue, dialSize > 180 && styles.centerValueLarge]}>
+            {formatMinutes(focused)}
+          </Text>
           <Text style={styles.centerGoal}>of {formatMinutes(goal)}</Text>
         </View>
-      )}
-    </View>
-  )
+      </View>
+    )
+  }
 
   return (
-    <Pressable
-      onPress={toggle}
-      accessibilityRole="button"
-      accessibilityState={{ expanded: open }}
-      accessibilityLabel={open ? 'Hide focus breakdown' : 'Show where your focus time went'}
-      style={({ pressed }) => [
-        styles.card,
-        open && styles.cardOpen,
-        pressed && styles.cardPressed,
-      ]}
-    >
-      {open ? (
-        <>
-          <View style={styles.head}>
+    <>
+      <View style={styles.cardSlot}>
+        <PressableScale
+          onPress={show}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
+          accessibilityLabel="Show where your focus time went"
+          scaleTo={0.985}
+          style={styles.card}
+        >
+          <View style={styles.titleRow}>
             <Text style={styles.title}>Daily focus</Text>
-            <View style={styles.chevronUp}>
-              <ChevronIcon />
-            </View>
+            <ChevronIcon />
           </View>
+          <View style={styles.cardRing}>{renderRing(cardRing)}</View>
+          <Text style={[styles.note, goalMet && styles.noteMet]} numberOfLines={2}>
+            {note}
+          </Text>
+        </PressableScale>
+      </View>
 
-          {renderRing()}
+      <Modal visible={open} transparent animationType="none" statusBarTranslucent onRequestClose={hide}>
+        <View style={styles.overlay}>
+          <Animated.View style={[StyleSheet.absoluteFill, { opacity: progress }]} pointerEvents="none">
+            <BlurView intensity={40} tint="dark" style={StyleSheet.absoluteFill} />
+            <View style={styles.dim} />
+          </Animated.View>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={hide}
+            accessibilityRole="button"
+            accessibilityLabel="Close focus breakdown"
+          />
 
-          <View style={styles.breakdownWrap}>
-            {slices.length === 0 ? (
-              <Text style={styles.empty}>
-                Log time on a habit and you’ll see how your focus splits up here.
-              </Text>
-            ) : (
-              <View>
-                {slices.map((slice, i) => (
-                  <View key={slice.id} style={[styles.row, i === 0 && styles.rowFirst]}>
-                    <View style={[styles.swatch, { backgroundColor: slice.color }]} />
-                    <Text style={styles.rowLabel} numberOfLines={1}>
-                      {slice.label}
-                    </Text>
-                    <Text style={styles.rowMinutes}>{formatMinutes(slice.minutes)}</Text>
-                    <Text style={styles.rowShare}>{Math.round((slice.minutes / focused) * 100)}%</Text>
-                  </View>
-                ))}
-                {!goalMet && (
-                  <View style={[styles.row, slices.length === 0 && styles.rowFirst]}>
-                    <View style={styles.swatchEmpty} />
-                    <Text style={[styles.rowLabel, styles.rowLabelMuted]}>Still to go</Text>
-                    <Text style={styles.rowMinutes}>{formatMinutes(goal - focused)}</Text>
-                    <Text style={styles.rowShare} />
+          <Animated.View
+            style={[
+              styles.panel,
+              {
+                width: Math.min(width - 32, 380),
+                opacity: progress,
+                transform: [
+                  {
+                    scale: progress.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [reduced ? 1 : 0.94, 1],
+                    }),
+                  },
+                ],
+              },
+            ]}
+          >
+            <View>
+              <Text style={styles.panelTitle}>Daily focus</Text>
+
+              <View style={styles.dialOpen}>{renderRing(188)}</View>
+
+              <View style={styles.breakdownWrap}>
+                {slices.length === 0 ? (
+                  <Text style={styles.empty}>
+                    Log time on a habit and you’ll see how your focus splits up here.
+                  </Text>
+                ) : (
+                  <View>
+                    {slices.map((slice, i) => (
+                      <View key={slice.id} style={[styles.row, i === 0 && styles.rowFirst]}>
+                        <View style={[styles.swatch, { backgroundColor: slice.color }]} />
+                        <Text style={styles.rowLabel} numberOfLines={1}>
+                          {slice.label}
+                        </Text>
+                        <Text style={styles.rowMinutes}>{formatMinutes(slice.minutes)}</Text>
+                        <Text style={styles.rowShare}>{Math.round((slice.minutes / focused) * 100)}%</Text>
+                      </View>
+                    ))}
+                    {!goalMet && (
+                      <View style={styles.row}>
+                        <View style={styles.swatchEmpty} />
+                        <Text style={[styles.rowLabel, styles.rowLabelMuted]}>Still to go</Text>
+                        <Text style={styles.rowMinutes}>{formatMinutes(goal - focused)}</Text>
+                        <Text style={styles.rowShare} />
+                      </View>
+                    )}
                   </View>
                 )}
+                {goalMet && <Text style={styles.breakdownNote}>{note}</Text>}
               </View>
-            )}
-            {goalMet && <Text style={styles.breakdownNote}>{note}</Text>}
-          </View>
-        </>
-      ) : (
-        <View style={styles.collapsedRow}>
-          {renderRing()}
-          <View style={styles.textCol}>
-            <View style={styles.titleRow}>
-              <Text style={styles.title}>Daily focus</Text>
-              <ChevronIcon />
             </View>
-            <Text style={styles.value}>
-              {formatMinutes(focused)}{' '}
-              <Text style={styles.valueGoal}>of {formatMinutes(goal)}</Text>
-            </Text>
-            <Text style={[styles.note, goalMet && styles.noteMet]} numberOfLines={2}>
-              {note}
-            </Text>
-          </View>
+          </Animated.View>
         </View>
-      )}
-    </Pressable>
+      </Modal>
+    </>
   )
 }
 
 const styles = StyleSheet.create({
-  card: {
-    paddingVertical: 18,
-    paddingHorizontal: 18,
+  cardSlot: {
     marginBottom: 28,
-    borderRadius: 22,
+  },
+  card: {
+    alignItems: 'center',
+    paddingTop: 18,
+    paddingBottom: 22,
+    paddingHorizontal: 22,
+    borderRadius: 28,
     borderWidth: 1,
     borderColor: colors.line,
     backgroundColor: colors.cardBg,
   },
-  cardOpen: {
-    paddingHorizontal: 20,
-    paddingBottom: 20,
-    backgroundColor: 'rgba(7, 10, 18, 0.54)',
-  },
-  cardPressed: {
-    transform: [{ scale: 0.985 }],
-  },
-  collapsedRow: {
-    flexDirection: 'row',
+  overlay: {
+    flex: 1,
     alignItems: 'center',
-    gap: 18,
+    justifyContent: 'center',
+  },
+  dim: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(4, 7, 14, 0.45)',
+  },
+  panel: {
+    paddingTop: 20,
+    paddingBottom: 18,
+    paddingHorizontal: 20,
+    borderRadius: 28,
+    borderWidth: 1,
+    borderColor: colors.lineStrong,
+    backgroundColor: 'rgba(14, 22, 38, 0.92)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 24 },
+    shadowOpacity: 0.5,
+    shadowRadius: 40,
+    elevation: 24,
+  },
+  panelTitle: {
+    fontSize: 13,
+    fontFamily: fonts.medium,
+    letterSpacing: 0.5,
+    color: colors.haze,
+    textAlign: 'center',
   },
   dial: {
     position: 'relative',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  cardRing: {
+    marginTop: 14,
+    marginBottom: 14,
   },
   dialOpen: {
     alignSelf: 'center',
@@ -239,52 +318,34 @@ const styles = StyleSheet.create({
     color: colors.ice,
     fontVariant: ['tabular-nums'],
   },
+  centerValueLarge: {
+    fontSize: 30,
+    letterSpacing: -0.8,
+  },
   centerGoal: {
     fontFamily: fonts.regular,
     fontSize: 13,
     color: colors.textMuted,
     marginTop: 2,
   },
-  head: {
+  titleRow: {
+    alignSelf: 'stretch',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    marginBottom: 4,
-  },
   title: {
-    fontSize: 13,
+    fontSize: 14,
     fontFamily: fonts.medium,
     letterSpacing: 0.5,
     color: colors.haze,
   },
-  chevronUp: {
-    transform: [{ rotate: '180deg' }],
-  },
-  textCol: {
-    flex: 1,
-  },
-  value: {
-    fontSize: 22,
-    fontFamily: fonts.bold,
-    letterSpacing: -0.4,
-    color: colors.ice,
-    fontVariant: ['tabular-nums'],
-    marginBottom: 6,
-  },
-  valueGoal: {
-    fontSize: 15,
-    fontFamily: fonts.medium,
-    color: colors.textMuted,
-  },
   note: {
     fontFamily: fonts.regular,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
+    maxWidth: 280,
     color: colors.textMuted,
   },
   noteMet: {

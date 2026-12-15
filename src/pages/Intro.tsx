@@ -21,6 +21,7 @@ import { ArrowIcon, CheckIcon } from '../components/Icons'
 import { Wordmark } from '../components/Logo'
 import { useFrameDimensions } from '../components/PhoneFrame'
 import { Starfield } from '../components/Starfield'
+import { SwipeToEnter } from '../components/SwipeToEnter'
 import { SunsetBackground } from '../components/SunsetBackground'
 import {
   enterSunsetImage,
@@ -29,7 +30,7 @@ import {
   type IntroSection,
 } from '../content/introSections'
 import { onboardingQuestions, type OnboardingQuestion } from '../content/onboardingQuestions'
-import { hapticLight, hapticMedium, hapticSelection } from '../lib/haptics'
+import { hapticLight, hapticSelection } from '../lib/haptics'
 import { markIntroSeen } from '../lib/introState'
 import { firstName, getAnswers, getName, saveAnswers, saveName, type Answers } from '../lib/profile'
 import { answersStore } from '../lib/useTracker'
@@ -302,7 +303,6 @@ export default function Intro({ onComplete }: { onComplete: () => void }) {
 
   const enter = () => {
     if (leaving) return
-    hapticMedium()
     markIntroSeen()
     setLeaving(true)
     Animated.timing(leaveAnim, {
@@ -507,21 +507,15 @@ export default function Intro({ onComplete }: { onComplete: () => void }) {
               </Text>
             </View>
 
-            <Pressable
-              onPress={enter}
-              style={({ pressed }) => [styles.enterBtn, pressed && styles.btnPressed]}
-            >
-              <LinearGradient
-                colors={['#ffffff', '#e8f0f8']}
-                style={StyleSheet.absoluteFill}
-              />
-              <Text style={styles.enterBtnLabel}>
-                Enter <Text style={styles.enterBtnEm}>Flowstate</Text>
-              </Text>
-              <View style={styles.enterBtnIcon}>
-                <ArrowIcon size={18} color={colors.ice} />
-              </View>
-            </Pressable>
+            <SwipeToEnter
+              onComplete={enter}
+              accessibilityLabel="Enter Flowstate"
+              label={
+                <Text style={styles.enterBtnLabel}>
+                  Swipe to enter <Text style={styles.enterBtnEm}>Flowstate</Text>
+                </Text>
+              }
+            />
           </View>
         )}
       </Animated.View>
@@ -796,23 +790,6 @@ const styles = StyleSheet.create({
     color: colors.ice,
     textAlign: 'center',
   },
-  enterBtn: {
-    width: '100%',
-    maxWidth: 340,
-    height: 72,
-    borderRadius: 999,
-    overflow: 'hidden',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingLeft: 28,
-    paddingRight: 10,
-    shadowColor: '#ff9650',
-    shadowOffset: { width: 0, height: 14 },
-    shadowOpacity: 0.45,
-    shadowRadius: 28,
-    elevation: 14,
-  },
   enterBtnLabel: {
     fontSize: 19,
     fontFamily: fonts.medium,
@@ -823,13 +800,5 @@ const styles = StyleSheet.create({
     fontFamily: fonts.script,
     fontSize: 38,
     letterSpacing: 0.4,
-  },
-  enterBtnIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: colors.night900,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 })
