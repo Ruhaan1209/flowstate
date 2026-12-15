@@ -1,12 +1,13 @@
 import { GENERAL_FOCUS, type Session } from './focus'
 import { seeded } from './sky'
+import { resetAllStorage, setItem } from './storage'
 import { dateKey, shiftDays, type DayLog, type Log } from './tracker'
 
 /**
- * Dev-only helper (?demo): seeds a realistic year of consistent focus logs and sunset
- * postcards into localStorage so you can preview Progress, Focus, and Today with rich data.
+ * Dev helper (?demo): seeds a realistic year of consistent focus logs and sunset
+ * postcards so you can preview Progress, Focus, and Today with rich data.
  */
-export function seedDemoYear(): void {
+export async function seedDemoYear(): Promise<void> {
   const rand = seeded(20261214)
   const today = dateKey()
   const timedHabits = ['read', 'meditate', 'exercise', GENERAL_FOCUS]
@@ -26,13 +27,10 @@ export function seedDemoYear(): void {
     if (!inRecentStreak && rand() > activeChance) continue
 
     const entry: DayLog = {}
-
-    // 1 to 2 focus sessions on active days, spanning Afternoon → Nightfall
     const count = rand() < 0.32 ? 2 : 1
     const daySessions: Session[] = []
 
     for (let i = 0; i < count; i++) {
-      // Bias slightly toward 25–75 min, with occasional deep Dusk / Nightfall sessions
       const roll = rand()
       const idx =
         roll < 0.14
@@ -55,36 +53,27 @@ export function seedDemoYear(): void {
       entry[habitId] = { minutes: (prev?.minutes ?? 0) + minutes, done: true }
     }
 
-    // Wake-up habit logged most active days
     if (rand() < 0.78) {
       const wakeMins = 6 * 60 + 30 + Math.floor(rand() * 4) * 15
       entry['wake-early'] = { time: wakeMins, done: wakeMins <= 7 * 60 }
     }
 
     log[day] = entry
-    // Keep postcards for all recent days (last 45 days) and ~45% of earlier days so the strip stays snappy
     if (offset >= -45 || rand() < 0.45) {
       sessions[day] = daySessions
     }
   }
 
-  try {
-    Object.keys(localStorage)
-      .filter((key) => key.startsWith('flowstate.'))
-      .forEach((key) => localStorage.removeItem(key))
-
-    localStorage.setItem('flowstate.introSeen', '1')
-    localStorage.setItem('flowstate.name', 'Ruhaan')
-    localStorage.setItem(
-      'flowstate.answers',
-      JSON.stringify({
-        habits: ['wake-early', 'read', 'meditate', 'exercise'],
-        focusTime: ['1h'],
-      }),
-    )
-    localStorage.setItem('flowstate.log', JSON.stringify(log))
-    localStorage.setItem('flowstate.focusSessions', JSON.stringify(sessions))
-  } catch {
-    /* storage unavailable */
-  }
+  await resetAllStorage()
+  setItem('flowstate.introSeen', '1')
+  setItem('flowstate.name', 'Ruhaan')
+  setItem(
+    'flowstate.answers',
+    JSON.stringify({
+      habits: ['wake-early', 'read', 'meditate', 'exercise'],
+      focusTime: ['1h'],
+    }),
+  )
+  setItem('flowstate.log', JSON.stringify(log))
+  setItem('flowstate.focusSessions', JSON.stringify(sessions))
 }

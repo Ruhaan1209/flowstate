@@ -1,8 +1,22 @@
-/** The Flowstate logo — the founder's wordmark artwork, filled solid ice-white. Size it with a width on `className`. */
-export function Wordmark({ className = '', as: Tag = 'span' }: { className?: string; as?: 'span' | 'h1' }) {
+import { Image, StyleSheet, type ImageStyle, type StyleProp } from 'react-native'
+import { colors } from '../theme'
+
+const wordmarkAsset = require('../../assets/brand/flowstate-wordmark.png') as number
+
+/** The Flowstate logo — the founder's wordmark artwork, tinted solid ice-white. */
+export function Wordmark({ width = 120, style }: { width?: number; style?: StyleProp<ImageStyle> }) {
   return (
-    <Tag className={`wordmark-wrap ${className}`}>
-      <span className="wordmark" role="img" aria-label="Flowstate" />
-    </Tag>
+    <Image
+      source={wordmarkAsset}
+      accessibilityLabel="Flowstate"
+      resizeMode="contain"
+      style={[styles.wordmark, { width, height: (width * 376) / 1900 }, style]}
+    />
   )
 }
+
+const styles = StyleSheet.create({
+  wordmark: {
+    tintColor: colors.ice,
+  },
+})

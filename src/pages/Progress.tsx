@@ -1,24 +1,18 @@
-import { useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
-import { OverlayContext } from '../components/overlay'
+import { LinearGradient } from 'expo-linear-gradient'
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react'
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { FlameIcon } from '../components/Icons'
+import { IPHONE_16_WIDTH, useFrameDimensions } from '../components/PhoneFrame'
 import Postcard, { PostcardArt } from '../components/Postcard'
 import RangeFocusCard from '../components/RangeFocusCard'
 import { GENERAL_FOCUS, sessionsStore, type Session } from '../lib/focus'
+import { hapticLight, hapticSelection } from '../lib/haptics'
 import { skyName } from '../lib/sky'
 import { useStore } from '../lib/store'
-import { focusMinutes, focusStreak, formatMinutes, shiftDays } from '../lib/tracker'
+import { focusMinutes, focusStreak, shiftDays } from '../lib/tracker'
 import { useHabits, useTracker } from '../lib/useTracker'
-import './Progress.css'
-
-/**
- * Progress: a GitHub-style activity grid with three ranges:
- * - Weekly: from the start of the current week (Sun) through today
- * - Monthly: the last 30 days, aligned to a Sun–Sat grid
- * - Yearly: the last 53 weeks (Sun–Sat columns), scrollable
- *
- * Below the grid sits a horizontal strip of sunset postcards earned from Focus sessions
- * in the active range. Tap any postcard to inspect and flip it.
- */
+import { colors, fonts, GUTTER, TAB_BAR_HEIGHT } from '../theme'
 
 const WEEKS = 53
 const DAY_LABELS: (string | null)[] = [null, 'Mon', null, 'Wed', null, 'Fri', null]
@@ -39,12 +33,27 @@ type Cell = {
 
 type DaySession = Session & { day: string }
 
+const LEVEL_COLORS = [
+  'rgba(238, 245, 252, 0.06)',
+  'rgba(255, 152, 77, 0.25)',
+  'rgba(255, 152, 77, 0.48)',
+  'rgba(255, 152, 77, 0.74)',
+  colors.peach,
+] as const
+
+const YEAR_CELL = 11
+const YEAR_GAP = 3
+
 function parseKey(key: string): Date {
   const [y, m, d] = key.split('-').map(Number)
   return new Date(y, m - 1, d)
 }
 
-function buildYear(todayKey: string): { weeks: Cell[][]; months: { col: number; label: string }[]; startKey: string } {
+function buildYear(todayKey: string): {
+  weeks: Cell[][]
+  months: { col: number; label: string }[]
+  startKey: string
+} {
   const todayDow = parseKey(todayKey).getDay()
   const endOffset = 6 - todayDow
   const startKey = shiftDays(todayKey, endOffset - (WEEKS * 7 - 1))
@@ -87,8 +96,12 @@ function buildYear(todayKey: string): { weeks: Cell[][]; months: { col: number; 
   return { weeks, months, startKey }
 }
 
-/** Last 30 days inclusive, aligned to Sun–Sat rows */
-function buildMonth(todayKey: string): { cells: Cell[]; startKey: string; startDate: Date; endDate: Date } {
+function buildMonth(todayKey: string): {
+  rows: Cell[][]
+  startKey: string
+  startDate: Date
+  endDate: Date
+} {
   const startKey = shiftDays(todayKey, -29)
   const startDate = parseKey(startKey)
   const endDate = parseKey(todayKey)
@@ -107,11 +120,20 @@ function buildMonth(todayKey: string): { cells: Cell[]; startKey: string; startD
     cursor = shiftDays(cursor, 1)
   }
 
-  return { cells, startKey, startDate, endDate }
+  const rows: Cell[][] = []
+  for (let i = 0; i < cells.length; i += 7) {
+    rows.push(cells.slice(i, i + 7))
+  }
+
+  return { rows, startKey, startDate, endDate }
 }
 
-/** Start of the current week (Sun) through today, with the rest of the week as upcoming slots */
-function buildWeek(todayKey: string): { cells: Cell[]; startKey: string; startDate: Date; endDate: Date } {
+function buildWeek(todayKey: string): {
+  cells: Cell[]
+  startKey: string
+  startDate: Date
+  endDate: Date
+} {
   const endDate = parseKey(todayKey)
   const sundayKey = shiftDays(todayKey, -endDate.getDay())
   const startDate = parseKey(sundayKey)
@@ -155,35 +177,26 @@ function periodLabel(range: Range): string {
   return 'this year'
 }
 
-function Flame({ size = 17 }: { size?: number }) {
-  return (
-    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
-      <path
-        d="M12 2.8c.4 3-1.6 4.6-3 6.3C7.6 10.8 6.5 12.6 6.5 15a5.5 5.5 0 0 0 11 0c0-2.2-1-3.9-2.2-5.2-.3 1.4-1 2.4-2.1 2.9.6-3.5-.2-7.2-1.2-9.9Z"
-        fill="currentColor"
-      />
-    </svg>
-  )
-}
-
 export default function Progress() {
+  const insets = useSafeAreaInsets()
+  const { width, isFramed } = useFrameDimensions()
   const { log, today } = useTracker()
   const { goal, lookup, timed } = useHabits()
   const allSessions = useStore(sessionsStore)
-  const overlay = useContext(OverlayContext)
   const [range, setRange] = useState<Range>('yearly')
   const [inspected, setInspected] = useState<DaySession | null>(null)
-  const scrollerRef = useRef<HTMLDivElement>(null)
+  const yearScrollRef = useRef<ComponentRef<typeof ScrollView>>(null)
 
   const year = useMemo(() => buildYear(today), [today])
   const month = useMemo(() => buildMonth(today), [today])
   const week = useMemo(() => buildWeek(today), [today])
 
-  const labelOf = (id: string) => (id === GENERAL_FOCUS ? 'General focus' : (lookup[id]?.label ?? 'Focus'))
-  const startKey = range === 'weekly' ? week.startKey : range === 'monthly' ? month.startKey : year.startKey
+  const labelOf = (id: string) =>
+    id === GENERAL_FOCUS ? 'General focus' : (lookup[id]?.label ?? 'Focus')
+  const startKey =
+    range === 'weekly' ? week.startKey : range === 'monthly' ? month.startKey : year.startKey
   const streak = focusStreak(log, goal, today)
 
-  // Sessions in the selected range, newest first
   const postcards = useMemo<DaySession[]>(() => {
     const items: DaySession[] = []
     for (const [day, list] of Object.entries(allSessions)) {
@@ -194,258 +207,641 @@ export default function Progress() {
     return items
   }, [allSessions, startKey, today])
 
-  // Start the yearly grid scrolled to the right so the most recent weeks are in view
   useEffect(() => {
     if (range !== 'yearly') return
-    const el = scrollerRef.current
-    if (el) el.scrollLeft = el.scrollWidth
+    const id = setTimeout(() => {
+      yearScrollRef.current?.scrollToEnd({ animated: false })
+    }, 40)
+    return () => clearTimeout(id)
   }, [today, range])
 
-  // Escape closes the inspected postcard
-  useEffect(() => {
-    if (!inspected) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setInspected(null)
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [inspected])
-
-  const describe = (cell: Cell, minutes: number) => {
-    const dateLabel = cell.date.toLocaleDateString(undefined, {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    })
-    return minutes > 0 ? `${dateLabel} · ${formatMinutes(minutes)}` : `${dateLabel} · No focus logged`
-  }
+  const cardWidth = Math.min(width * 0.62, 236)
 
   return (
-    <div className="progress">
-      <header className="progress__header">
-        <div>
-          <h1 className="progress__title">Progress</h1>
-          <p className="progress__sub">Take a look at your stats</p>
-        </div>
-        <p
-          className={`progress-streak${streak === 0 ? ' is-cold' : ''}`}
-          aria-label={streak === 1 ? '1-day focus streak' : `${streak}-day focus streak`}
-        >
-          <Flame />
-          <span>{streak}</span>
-        </p>
-      </header>
+    <ScrollView
+      style={styles.flex}
+      contentContainerStyle={[
+        styles.container,
+        {
+          paddingTop: Math.max(14, insets.top) + 24,
+          paddingBottom: TAB_BAR_HEIGHT + insets.bottom + 28,
+        },
+      ]}
+      showsVerticalScrollIndicator={false}
+    >
+      {/* Header */}
+      <View style={styles.header}>
+        <View>
+          <Text style={styles.title}>Progress</Text>
+          <Text style={styles.sub}>Take a look at your stats</Text>
+        </View>
+        <View style={[styles.streakChip, streak === 0 && styles.streakChipCold]}>
+          <FlameIcon size={16} color={streak > 0 ? colors.peach : colors.textFaint} />
+          <Text style={[styles.streakText, streak === 0 && styles.streakTextCold]}>{streak}</Text>
+        </View>
+      </View>
 
-      <div className="progress__ranges" role="radiogroup" aria-label="Time range">
-        {RANGES.map((r) => (
-          <button
-            key={r.id}
-            type="button"
-            role="radio"
-            aria-checked={range === r.id}
-            className={`range-btn${range === r.id ? ' is-on' : ''}`}
-            onClick={() => setRange(r.id)}
-          >
-            {r.label}
-          </button>
-        ))}
-      </div>
+      {/* Range selector */}
+      <View style={styles.ranges}>
+        {RANGES.map((r) => {
+          const on = range === r.id
+          return (
+            <Pressable
+              key={r.id}
+              onPress={() => {
+                hapticSelection()
+                setRange(r.id)
+              }}
+              style={styles.rangeBtn}
+            >
+              <Text style={[styles.rangeText, on && styles.rangeTextOn]}>{r.label}</Text>
+            </Pressable>
+          )
+        })}
+      </View>
 
-      <section className="grid-card" aria-label="Focus activity grid">
-          <div className="grid-stage">
-            {range === 'yearly' && (
-              <div ref={scrollerRef} className="grid-scroller">
-                <div className="grid-inner">
-                  <div className="grid-months" aria-hidden="true">
-                    {year.months.map((m) => (
-                      <span key={`${m.col}-${m.label}`} className="grid-months__label" style={{ gridColumnStart: m.col + 1 }}>
-                        {m.label}
-                      </span>
+      {/* Activity grid card */}
+      <View style={styles.gridCard}>
+        <View style={styles.gridStage}>
+          {range === 'yearly' && (
+            <ScrollView
+              ref={yearScrollRef}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.yearInner}
+            >
+              <View>
+                {/* Month labels */}
+                <View style={styles.yearMonths}>
+                  {year.months.map((m) => (
+                    <Text
+                      key={`${m.col}-${m.label}`}
+                      style={[
+                        styles.yearMonthLabel,
+                        { left: 26 + m.col * (YEAR_CELL + YEAR_GAP) },
+                      ]}
+                    >
+                      {m.label}
+                    </Text>
+                  ))}
+                </View>
+
+                <View style={styles.yearBody}>
+                  {/* Day labels */}
+                  <View style={styles.yearDays}>
+                    {DAY_LABELS.map((label, i) => (
+                      <Text key={i} style={styles.yearDayLabel}>
+                        {label ?? ''}
+                      </Text>
                     ))}
-                  </div>
+                  </View>
 
-                  <div className="grid-body">
-                    <div className="grid-days" aria-hidden="true">
-                      {DAY_LABELS.map((label, i) => (
-                        <span key={i} className="grid-days__label">
-                          {label ?? ''}
-                        </span>
-                      ))}
-                    </div>
+                  {/* 53 week columns */}
+                  <View style={styles.yearCols}>
+                    {year.weeks.map((col, w) => (
+                      <View key={w} style={styles.yearCol}>
+                        {col.map((cell) => {
+                          if (cell.outside) {
+                            return <View key={cell.key} style={[styles.yearCell, styles.cellFuture]} />
+                          }
+                          const minutes = focusMinutes(log[cell.key])
+                          const level = levelFor(minutes, goal)
+                          return (
+                            <View
+                              key={cell.key}
+                              style={[
+                                styles.yearCell,
+                                { backgroundColor: LEVEL_COLORS[level] },
+                                cell.key === today && styles.cellToday,
+                              ]}
+                            />
+                          )
+                        })}
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              </View>
+            </ScrollView>
+          )}
 
-                    <div className="grid-cells" role="grid" aria-label="Daily focus over the past year">
-                      {year.weeks.map((col, w) => (
-                        <div key={w} className="grid-col" role="rowgroup">
-                          {col.map((cell) => {
-                            if (cell.outside) {
-                              return <span key={cell.key} className="grid-cell is-future" aria-hidden="true" />
-                            }
-                            const minutes = focusMinutes(log[cell.key])
-                            const level = levelFor(minutes, goal)
-                            const desc = describe(cell, minutes)
-                            return (
-                              <span
-                                key={cell.key}
-                                role="gridcell"
-                                className={`grid-cell is-l${level}${cell.key === today ? ' is-today' : ''}`}
-                                title={desc}
-                                aria-label={desc}
-                              />
-                            )
-                          })}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {range === 'monthly' && (
-              <div className="grid-cal grid-cal--month">
-                <div className="grid-weekdays" aria-hidden="true">
-                  {WEEKDAY_SHORT.map((d) => (
-                    <span key={d}>{d[0]}</span>
-                  ))}
-                </div>
-                <div className="grid-cal__cells" role="grid" aria-label="Daily focus over the last month">
-                  {month.cells.map((cell) => {
-                    if (cell.outside) {
-                      return <span key={cell.key} className="grid-tile is-outside" aria-hidden="true" />
-                    }
-                    const minutes = focusMinutes(log[cell.key])
-                    const level = levelFor(minutes, goal)
-                    const desc = describe(cell, minutes)
-                    return (
-                      <span
-                        key={cell.key}
-                        role="gridcell"
-                        className={`grid-tile is-l${level}${cell.key === today ? ' is-today' : ''}`}
-                        title={desc}
-                        aria-label={desc}
-                      />
-                    )
-                  })}
-                </div>
-              </div>
-            )}
-
-            {range === 'weekly' && (
-              <div className="grid-cal grid-cal--week">
-                <div className="grid-weekdays" aria-hidden="true">
-                  {WEEKDAY_SHORT.map((d) => (
-                    <span key={d}>{d}</span>
-                  ))}
-                </div>
-                <div className="grid-cal__cells" role="grid" aria-label="Daily focus this week">
-                  {week.cells.map((cell) => {
-                    if (cell.outside) {
-                      return <span key={cell.key} className="grid-tile is-upcoming" aria-hidden="true" />
-                    }
-                    const minutes = focusMinutes(log[cell.key])
-                    const level = levelFor(minutes, goal)
-                    const desc = describe(cell, minutes)
-                    return (
-                      <span
-                        key={cell.key}
-                        role="gridcell"
-                        className={`grid-tile is-l${level}${cell.key === today ? ' is-today' : ''}`}
-                        title={desc}
-                        aria-label={desc}
-                      />
-                    )
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="grid-footer">
-            <span className="grid-span">
-              {range === 'weekly'
-                ? formatSpan(week.startDate, week.endDate)
-                : range === 'monthly'
-                  ? formatSpan(month.startDate, month.endDate)
-                  : ''}
-            </span>
-            <div className="grid-legend" aria-hidden="true">
-              <span>Less</span>
-              <span className="grid-cell is-l0" />
-              <span className="grid-cell is-l1" />
-              <span className="grid-cell is-l2" />
-              <span className="grid-cell is-l3" />
-              <span className="grid-cell is-l4" />
-              <span>More</span>
-            </div>
-          </div>
-        </section>
-
-        <RangeFocusCard timed={timed} log={log} startKey={startKey} endKey={today} periodLabel={periodLabel(range)} />
-
-        <section className="postcards" aria-labelledby="postcards-title">
-          <div className="postcards__head">
-            <h2 className="postcards__title" id="postcards-title">
-              Postcards
-            </h2>
-            {postcards.length > 0 && (
-              <span className="postcards__count">
-                {postcards.length} {postcards.length === 1 ? 'sky' : 'skies'}
-              </span>
-            )}
-          </div>
-
-          {postcards.length > 0 ? (
-            <>
-              <div className="postcards__strip">
-                {postcards.map((s) => (
-                  <button
-                    key={s.startedAt}
-                    type="button"
-                    className="postcards__item"
-                    onClick={() => setInspected(s)}
-                    aria-label={`Inspect ${skyName(s.minutes)} postcard: ${formatMinutes(s.minutes)} of ${labelOf(s.habitId)}`}
-                  >
-                    <PostcardArt minutes={s.minutes} habitLabel={labelOf(s.habitId)} startedAt={s.startedAt} />
-                  </button>
+          {range === 'monthly' && (
+            <View style={styles.calWrap}>
+              <View style={styles.weekdaysRow}>
+                {WEEKDAY_SHORT.map((d) => (
+                  <Text key={d} style={styles.weekdayLabel}>
+                    {d[0]}
+                  </Text>
                 ))}
-              </div>
-              {postcards.length > 3 && <p className="postcards__hint">Swipe to view all</p>}
-            </>
-          ) : (
-          <div className="postcards__empty">
-            <span className="postcards__empty-swatch" aria-hidden="true" />
-            <div>
-              <p className="postcards__empty-title">{emptyHeading(range)}</p>
-              <p className="postcards__empty-sub">Finish a Focus session to collect a sunset sky.</p>
-            </div>
-          </div>
-        )}
-      </section>
+              </View>
+              <View style={styles.monthRows}>
+                {month.rows.map((row, ri) => (
+                  <View key={ri} style={styles.calRow}>
+                    {row.map((cell) => {
+                      if (cell.outside) {
+                        return <View key={cell.key} style={[styles.monthTile, styles.tileOutside]} />
+                      }
+                      const minutes = focusMinutes(log[cell.key])
+                      const level = levelFor(minutes, goal)
+                      return (
+                        <View
+                          key={cell.key}
+                          style={[
+                            styles.monthTile,
+                            { backgroundColor: LEVEL_COLORS[level] },
+                            cell.key === today && styles.tileToday,
+                          ]}
+                        />
+                      )
+                    })}
+                  </View>
+                ))}
+              </View>
+            </View>
+          )}
 
-      {inspected &&
-        overlay &&
-        createPortal(
-          <div className="postcard-modal" role="dialog" aria-modal="true" aria-label="Sunset postcard">
-            <button type="button" className="postcard-modal__scrim" aria-label="Close" onClick={() => setInspected(null)} />
-            <div className="postcard-modal__body">
-              <div className="postcard-modal__card">
-                <Postcard
-                  minutes={inspected.minutes}
-                  habitLabel={labelOf(inspected.habitId)}
-                  startedAt={inspected.startedAt}
-                  dayFocus={focusMinutes(log[inspected.day])}
-                  goal={goal}
-                  reveal
-                />
-              </div>
-              <p className="postcard-modal__hint">
-                {skyName(inspected.minutes)} <span>· tap to flip</span>
-              </p>
-              <button type="button" className="postcard-modal__close" onClick={() => setInspected(null)}>
-                Close
-              </button>
-            </div>
-          </div>,
-          overlay,
+          {range === 'weekly' && (
+            <View style={styles.calWrap}>
+              <View style={styles.weekdaysRow}>
+                {WEEKDAY_SHORT.map((d) => (
+                  <Text key={d} style={styles.weekdayLabel}>
+                    {d}
+                  </Text>
+                ))}
+              </View>
+              <View style={styles.calRow}>
+                {week.cells.map((cell) => {
+                  if (cell.outside) {
+                    return <View key={cell.key} style={[styles.weekTile, styles.tileUpcoming]} />
+                  }
+                  const minutes = focusMinutes(log[cell.key])
+                  const level = levelFor(minutes, goal)
+                  return (
+                    <View
+                      key={cell.key}
+                      style={[
+                        styles.weekTile,
+                        { backgroundColor: LEVEL_COLORS[level] },
+                        cell.key === today && styles.tileToday,
+                      ]}
+                    />
+                  )
+                })}
+              </View>
+            </View>
+          )}
+        </View>
+
+        <View style={styles.gridFooter}>
+          <Text style={styles.gridSpan}>
+            {range === 'weekly'
+              ? formatSpan(week.startDate, week.endDate)
+              : range === 'monthly'
+                ? formatSpan(month.startDate, month.endDate)
+                : ''}
+          </Text>
+          <View style={styles.legend}>
+            <Text style={styles.legendText}>Less</Text>
+            {LEVEL_COLORS.map((bg, i) => (
+              <View key={i} style={[styles.legendCell, { backgroundColor: bg }]} />
+            ))}
+            <Text style={styles.legendText}>More</Text>
+          </View>
+        </View>
+      </View>
+
+      {/* Interactive range focus breakdown ring */}
+      <RangeFocusCard
+        timed={timed}
+        log={log}
+        startKey={startKey}
+        endKey={today}
+        periodLabel={periodLabel(range)}
+      />
+
+      {/* Sunset postcards strip */}
+      <View style={styles.postcardsSection}>
+        <View style={styles.postcardsHead}>
+          <Text style={styles.postcardsTitle}>Postcards</Text>
+          {postcards.length > 0 && (
+            <Text style={styles.postcardsCount}>
+              {postcards.length} {postcards.length === 1 ? 'sky' : 'skies'}
+            </Text>
+          )}
+        </View>
+
+        {postcards.length > 0 ? (
+          <>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.postcardsStrip}
+              style={styles.postcardsScroll}
+            >
+              {postcards.map((s) => (
+                <Pressable
+                  key={s.startedAt}
+                  onPress={() => {
+                    hapticLight()
+                    setInspected(s)
+                  }}
+                  style={({ pressed }) => [styles.postcardThumb, pressed && styles.thumbPressed]}
+                >
+                  <PostcardArt
+                    minutes={s.minutes}
+                    habitLabel={labelOf(s.habitId)}
+                    startedAt={s.startedAt}
+                  />
+                </Pressable>
+              ))}
+            </ScrollView>
+            {postcards.length > 3 && <Text style={styles.swipeHint}>Swipe to view all</Text>}
+          </>
+        ) : (
+          <View style={styles.emptyCard}>
+            <LinearGradient
+              colors={['#1d2846', '#4a3f68', '#a9587a', '#e07a4a', '#1a1a30']}
+              locations={[0, 0.32, 0.58, 0.75, 1]}
+              style={styles.emptySwatch}
+            />
+            <View style={styles.emptyTextCol}>
+              <Text style={styles.emptyTitle}>{emptyHeading(range)}</Text>
+              <Text style={styles.emptySub}>Finish a Focus session to collect a sunset.</Text>
+            </View>
+          </View>
         )}
-    </div>
+      </View>
+
+      {/* Postcard inspector modal */}
+      <Modal
+        visible={!!inspected}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setInspected(null)}
+      >
+        <View style={styles.modalRoot}>
+          <Pressable
+            style={styles.modalScrim}
+            accessibilityRole="button"
+            accessibilityLabel="Close postcard"
+            onPress={() => setInspected(null)}
+          />
+          {inspected && (
+            <View style={[styles.modalBody, isFramed && { width: IPHONE_16_WIDTH }]}>
+              <Postcard
+                minutes={inspected.minutes}
+                habitLabel={labelOf(inspected.habitId)}
+                startedAt={inspected.startedAt}
+                dayFocus={focusMinutes(log[inspected.day])}
+                goal={goal}
+                reveal
+                width={cardWidth}
+              />
+              <Text style={styles.modalHint}>
+                {skyName(inspected.minutes)}{' '}
+                <Text style={styles.modalHintFaint}>· tap to flip</Text>
+              </Text>
+              <Pressable
+                onPress={() => {
+                  hapticLight()
+                  setInspected(null)
+                }}
+                style={styles.modalClose}
+              >
+                <Text style={styles.modalCloseText}>Close</Text>
+              </Pressable>
+            </View>
+          )}
+        </View>
+      </Modal>
+    </ScrollView>
   )
 }
+
+const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+  },
+  container: {
+    paddingHorizontal: GUTTER,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 16,
+    marginBottom: 18,
+  },
+  title: {
+    fontFamily: fonts.black,
+    fontSize: 36,
+    letterSpacing: -1.3,
+    lineHeight: 38,
+    color: colors.ice,
+    marginBottom: 6,
+  },
+  sub: {
+    fontFamily: fonts.regular,
+    fontSize: 15,
+    color: colors.textMuted,
+  },
+  streakChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    height: 34,
+    paddingLeft: 10,
+    paddingRight: 12,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 152, 77, 0.28)',
+    backgroundColor: 'rgba(255, 152, 77, 0.1)',
+  },
+  streakChipCold: {
+    borderColor: colors.line,
+    backgroundColor: 'rgba(238, 245, 252, 0.04)',
+  },
+  streakText: {
+    fontFamily: fonts.bold,
+    fontSize: 15,
+    color: colors.peach,
+    fontVariant: ['tabular-nums'],
+  },
+  streakTextCold: {
+    color: colors.textFaint,
+  },
+  /* Range switcher */
+  ranges: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 18,
+    marginBottom: 12,
+  },
+  rangeBtn: {
+    paddingVertical: 4,
+  },
+  rangeText: {
+    fontFamily: fonts.medium,
+    fontSize: 14,
+    color: colors.textFaint,
+  },
+  rangeTextOn: {
+    fontFamily: fonts.bold,
+    color: colors.ice,
+  },
+  /* Activity grid card */
+  gridCard: {
+    padding: 16,
+    marginBottom: 18,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.cardBg,
+  },
+  gridStage: {
+    minHeight: 118,
+    justifyContent: 'center',
+  },
+  yearInner: {
+    paddingRight: 4,
+  },
+  yearMonths: {
+    position: 'relative',
+    height: 16,
+    marginBottom: 4,
+  },
+  yearMonthLabel: {
+    position: 'absolute',
+    top: 0,
+    fontFamily: fonts.medium,
+    fontSize: 10.5,
+    color: colors.textFaint,
+  },
+  yearBody: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  yearDays: {
+    width: 26,
+    gap: YEAR_GAP,
+  },
+  yearDayLabel: {
+    height: YEAR_CELL,
+    lineHeight: YEAR_CELL,
+    fontFamily: fonts.medium,
+    fontSize: 9.5,
+    color: colors.textFaint,
+  },
+  yearCols: {
+    flexDirection: 'row',
+    gap: YEAR_GAP,
+  },
+  yearCol: {
+    gap: YEAR_GAP,
+  },
+  yearCell: {
+    width: YEAR_CELL,
+    height: YEAR_CELL,
+    borderRadius: 2.5,
+  },
+  cellFuture: {
+    backgroundColor: 'transparent',
+  },
+  cellToday: {
+    borderWidth: 1,
+    borderColor: colors.ice,
+  },
+  /* Monthly & Weekly calendar grids */
+  calWrap: {
+    gap: 8,
+  },
+  weekdaysRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  weekdayLabel: {
+    flex: 1,
+    textAlign: 'center',
+    fontFamily: fonts.medium,
+    fontSize: 11,
+    color: colors.textFaint,
+  },
+  monthRows: {
+    gap: 6,
+  },
+  calRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  monthTile: {
+    flex: 1,
+    height: 24,
+    borderRadius: 6,
+  },
+  weekTile: {
+    flex: 1,
+    height: 44,
+    borderRadius: 10,
+  },
+  tileOutside: {
+    backgroundColor: 'transparent',
+  },
+  tileUpcoming: {
+    backgroundColor: 'rgba(238, 245, 252, 0.03)',
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: 'rgba(238, 245, 252, 0.1)',
+  },
+  tileToday: {
+    borderWidth: 1.5,
+    borderColor: colors.ice,
+  },
+  gridFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 14,
+  },
+  gridSpan: {
+    fontFamily: fonts.medium,
+    fontSize: 12,
+    color: colors.textMuted,
+  },
+  legend: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  legendText: {
+    fontFamily: fonts.regular,
+    fontSize: 11,
+    color: colors.textFaint,
+    marginHorizontal: 2,
+  },
+  legendCell: {
+    width: 10,
+    height: 10,
+    borderRadius: 2.5,
+  },
+  /* Postcards strip */
+  postcardsSection: {
+    marginTop: 2,
+  },
+  postcardsHead: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  postcardsTitle: {
+    fontFamily: fonts.bold,
+    fontSize: 20,
+    letterSpacing: -0.4,
+    color: colors.ice,
+  },
+  postcardsCount: {
+    fontFamily: fonts.regular,
+    fontSize: 13,
+    color: colors.textMuted,
+  },
+  postcardsScroll: {
+    marginHorizontal: -GUTTER,
+  },
+  postcardsStrip: {
+    paddingHorizontal: GUTTER,
+    gap: 10,
+  },
+  postcardThumb: {
+    width: 108,
+    height: 140,
+    borderRadius: 14,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(238, 245, 252, 0.1)',
+  },
+  thumbPressed: {
+    transform: [{ scale: 0.96 }],
+  },
+  swipeHint: {
+    marginTop: 10,
+    fontFamily: fonts.regular,
+    fontSize: 12,
+    color: colors.textFaint,
+    textAlign: 'center',
+  },
+  emptyCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    padding: 16,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.cardBgLight,
+  },
+  emptySwatch: {
+    width: 42,
+    height: 54,
+    borderRadius: 9,
+    borderWidth: 1,
+    borderColor: 'rgba(238, 245, 252, 0.12)',
+  },
+  emptyTextCol: {
+    flex: 1,
+    gap: 3,
+  },
+  emptyTitle: {
+    fontFamily: fonts.medium,
+    fontSize: 15,
+    color: colors.ice,
+  },
+  emptySub: {
+    fontFamily: fonts.regular,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.textMuted,
+  },
+  /* Postcard inspector modal */
+  modalRoot: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalScrim: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(4, 7, 14, 0.78)',
+  },
+  modalBody: {
+    alignItems: 'center',
+    paddingHorizontal: GUTTER,
+  },
+  modalHint: {
+    marginTop: 16,
+    fontFamily: fonts.medium,
+    fontSize: 15,
+    color: colors.ice,
+  },
+  modalHintFaint: {
+    fontFamily: fonts.regular,
+    color: colors.textFaint,
+  },
+  modalClose: {
+    marginTop: 18,
+    paddingVertical: 10,
+    paddingHorizontal: 28,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.lineStrong,
+    backgroundColor: 'rgba(238, 245, 252, 0.08)',
+  },
+  modalCloseText: {
+    fontFamily: fonts.medium,
+    fontSize: 14,
+    color: colors.ice,
+  },
+})

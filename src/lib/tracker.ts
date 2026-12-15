@@ -26,11 +26,13 @@ export type Settings = {
 const LOG_KEY = 'flowstate.log'
 const SETTINGS_KEY = 'flowstate.settings'
 
+import { getItem, setItem } from './storage'
+
 export const DEFAULT_SETTINGS: Settings = { wakeTarget: 7 * 60 }
 
 function readJson<T extends object>(key: string, fallback: T): T {
   try {
-    const raw = localStorage.getItem(key)
+    const raw = getItem(key)
     if (!raw) return fallback
     const parsed = JSON.parse(raw)
     return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? { ...fallback, ...parsed } : fallback
@@ -40,11 +42,7 @@ function readJson<T extends object>(key: string, fallback: T): T {
 }
 
 function writeJson(key: string, value: unknown): void {
-  try {
-    localStorage.setItem(key, JSON.stringify(value))
-  } catch {
-    /* storage unavailable (private mode) — today's log lasts for this visit only */
-  }
+  setItem(key, JSON.stringify(value))
 }
 
 export const getLog = (): Log => readJson<Log>(LOG_KEY, {})

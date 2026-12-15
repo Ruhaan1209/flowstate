@@ -1,21 +1,25 @@
-import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { useState } from 'react'
+import { LayoutAnimation, Platform, Pressable, StyleSheet, Text, UIManager, View } from 'react-native'
+import Svg, { Circle } from 'react-native-svg'
 import type { Habit } from '../content/habits'
 import { GENERAL_FOCUS } from '../lib/focus'
+import { hapticSelection } from '../lib/haptics'
 import { formatMinutes, type Log } from '../lib/tracker'
-import './RangeFocusCard.css'
+import { colors, fonts } from '../theme'
+import { ChevronIcon } from './Icons'
+
+if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+  UIManager.setLayoutAnimationEnabledExperimental(true)
+}
 
 /**
  * Range focus ring for the Progress page. Shows how focus time over the active range
- * (Weekly / Monthly / Yearly) splits across timed habits, with the total in the middle
- * of the ring. Tap to expand with the same FLIP animation as FocusCard on Today.
+ * (Weekly / Monthly / Yearly) splits across timed habits, with the total in the middle.
+ * Tap to expand the per-habit breakdown.
  */
-
 const SERIES = ['#e07f45', '#4f9ae6', '#e0699a', '#c48c2c', '#9a86ee', '#27b394']
 const GENERAL = '#c9d3e0'
 const OTHER = '#6b7385'
-
-const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
-const DURATION = 560
 
 const R = 34
 const STROKE = 5.5
@@ -37,36 +41,25 @@ function slicesForRange(timed: Habit[], log: Log, startKey: string, endKey: stri
 
   const slices: Slice[] = []
   let other = 0
+  const handled = new Set<string>()
 
   timed.forEach((habit, i) => {
     const minutes = totals.get(habit.id) ?? 0
+    handled.add(habit.id)
     if (!minutes) return
     if (i < SERIES.length) slices.push({ id: habit.id, label: habit.label, minutes, color: SERIES[i] })
     else other += minutes
   })
 
-  // Include any minutes logged under habits no longer in `timed` (except General focus)
-  const known = new Set(timed.map((h) => h.id))
-  known.add(GENERAL_FOCUS)
-  for (const [id, minutes] of totals.entries()) {
-    if (!known.has(id) && minutes > 0) other += minutes
+  for (const [habitId, minutes] of totals.entries()) {
+    if (handled.has(habitId) || habitId === GENERAL_FOCUS) continue
+    other += minutes
   }
 
   if (other) slices.push({ id: 'other', label: 'Other', minutes: other, color: OTHER })
-
   const general = totals.get(GENERAL_FOCUS) ?? 0
   if (general) slices.push({ id: GENERAL_FOCUS, label: 'General focus', minutes: general, color: GENERAL })
-
-  slices.sort((a, b) => b.minutes - a.minutes)
   return slices
-}
-
-function Chevron() {
-  return (
-    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-      <path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
 }
 
 export default function RangeFocusCard({
@@ -83,49 +76,17 @@ export default function RangeFocusCard({
   periodLabel: string
 }) {
   const [open, setOpen] = useState(false)
-  const cardRef = useRef<HTMLElement>(null)
-  const dialRef = useRef<HTMLDivElement>(null)
-  const before = useRef<{ card: DOMRect; dial: DOMRect } | null>(null)
-  const uid = useId()
-  const titleId = `range-focus-title-${uid}`
-  const breakdownId = `range-focus-breakdown-${uid}`
 
   const slices = slicesForRange(timed, log, startKey, endKey)
   const focused = slices.reduce((sum, s) => sum + s.minutes, 0)
   const whole = Math.max(focused, 1)
 
   const toggle = () => {
-    if (cardRef.current && dialRef.current) {
-      before.current = {
-        card: cardRef.current.getBoundingClientRect(),
-        dial: dialRef.current.getBoundingClientRect(),
-      }
+    hapticSelection()
+    if (Platform.OS !== 'web') {
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut)
     }
     setOpen((o) => !o)
-  }
-
-  useLayoutEffect(() => {
-    const from = before.current
-    const card = cardRef.current
-    const dial = dialRef.current
-    before.current = null
-    if (!from || !card || !dial) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-
-    const to = { card: card.getBoundingClientRect(), dial: dial.getBoundingClientRect() }
-    const timing = { duration: DURATION, easing: EASE }
-    card.animate([{ height: `${from.card.height}px` }, { height: `${to.card.height}px` }], timing)
-    const dx = from.dial.left - to.dial.left
-    const dy = from.dial.top - to.dial.top
-    const scale = from.dial.width / to.dial.width
-    dial.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${scale})` }, { transform: 'none' }], timing)
-  }, [open])
-
-  const onKey = (e: KeyboardEvent) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault()
-      toggle()
-    }
   }
 
   let start = 0
@@ -141,74 +102,187 @@ export default function RangeFocusCard({
     return arc
   })
 
+  const dialSize = open ? 180 : 148
+
   return (
-    <section
-      ref={cardRef}
-      className={`range-focus${open ? ' is-open' : ''}`}
-      aria-labelledby={titleId}
+    <Pressable
+      onPress={toggle}
+      accessibilityRole="button"
+      accessibilityState={{ expanded: open }}
+      accessibilityLabel={open ? 'Hide focus breakdown' : 'Show where your focus time went'}
+      style={({ pressed }) => [styles.card, open && styles.cardOpen, pressed && styles.cardPressed]}
     >
-      <div
-        className="range-focus__hit"
-        role="button"
-        tabIndex={0}
-        aria-expanded={open}
-        aria-controls={breakdownId}
-        aria-label={open ? 'Hide focus breakdown' : 'Show where your focus time went'}
-        onClick={toggle}
-        onKeyDown={onKey}
-      />
+      <View style={styles.head}>
+        <Text style={styles.title}>Focus breakdown</Text>
+        <View style={open && styles.chevronUp}>
+          <ChevronIcon />
+        </View>
+      </View>
 
-      <div className="range-focus__head">
-        <h2 className="range-focus__title" id={titleId}>
-          Focus breakdown
-        </h2>
-        <span className={`range-focus__chevron${open ? ' is-up' : ''}`} aria-hidden="true">
-          <Chevron />
-        </span>
-      </div>
-
-      <div ref={dialRef} className="range-focus__dial">
-        <svg className="range-ring" viewBox="0 0 80 80" aria-hidden="true">
-          <circle cx="40" cy="40" r={R} className="range-ring__track" />
+      <View style={[styles.dial, { width: dialSize, height: dialSize }]}>
+        <Svg width={dialSize} height={dialSize} viewBox="0 0 80 80" style={styles.ring}>
+          <Circle cx={40} cy={40} r={R} fill="none" stroke="rgba(238, 245, 252, 0.1)" strokeWidth={STROKE} />
           {arcs.map((arc) => (
-            <circle
+            <Circle
               key={arc.id}
-              cx="40"
-              cy="40"
+              cx={40}
+              cy={40}
               r={R}
-              className="range-ring__slice"
-              style={{
-                stroke: arc.color,
-                strokeDasharray: `${arc.dash} ${C}`,
-                strokeDashoffset: arc.offset,
-              }}
+              fill="none"
+              stroke={arc.color}
+              strokeWidth={STROKE}
+              strokeLinecap="round"
+              strokeDasharray={`${arc.dash} ${C}`}
+              strokeDashoffset={arc.offset}
             />
           ))}
-        </svg>
-        <p className="range-focus__center">
-          <span className="range-focus__center-value">{focused > 0 ? formatMinutes(focused) : '0 min'}</span>
-          <span className="range-focus__center-label">{periodLabel}</span>
-        </p>
-      </div>
+        </Svg>
+        <View style={styles.center} pointerEvents="none">
+          <Text style={[styles.centerValue, open && styles.centerValueOpen]}>
+            {focused > 0 ? formatMinutes(focused) : '0 min'}
+          </Text>
+          <Text style={styles.centerLabel}>{periodLabel}</Text>
+        </View>
+      </View>
 
       {open && (
-        <div className="range-focus__breakdown" id={breakdownId}>
+        <View style={styles.breakdownWrap}>
           {slices.length === 0 ? (
-            <p className="range-breakdown__empty">No focus time logged {periodLabel} yet.</p>
+            <Text style={styles.empty}>No focus time logged {periodLabel} yet.</Text>
           ) : (
-            <ul className="range-breakdown" aria-label="Focus time by habit">
+            <View>
               {slices.map((slice, i) => (
-                <li key={slice.id} className="range-breakdown__row" style={{ '--i': i } as CSSProperties}>
-                  <span className="range-breakdown__swatch" style={{ background: slice.color }} aria-hidden="true" />
-                  <span className="range-breakdown__label">{slice.label}</span>
-                  <span className="range-breakdown__minutes">{formatMinutes(slice.minutes)}</span>
-                  <span className="range-breakdown__share">{Math.round((slice.minutes / focused) * 100)}%</span>
-                </li>
+                <View key={slice.id} style={[styles.row, i === 0 && styles.rowFirst]}>
+                  <View style={[styles.swatch, { backgroundColor: slice.color }]} />
+                  <Text style={styles.rowLabel} numberOfLines={1}>
+                    {slice.label}
+                  </Text>
+                  <Text style={styles.rowMinutes}>{formatMinutes(slice.minutes)}</Text>
+                  <Text style={styles.rowShare}>{Math.round((slice.minutes / focused) * 100)}%</Text>
+                </View>
               ))}
-            </ul>
+            </View>
           )}
-        </div>
+        </View>
       )}
-    </section>
+    </Pressable>
   )
 }
+
+const styles = StyleSheet.create({
+  card: {
+    paddingVertical: 16,
+    paddingHorizontal: 18,
+    marginBottom: 22,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.cardBg,
+  },
+  cardOpen: {
+    paddingBottom: 18,
+    backgroundColor: 'rgba(7, 10, 18, 0.54)',
+  },
+  cardPressed: {
+    transform: [{ scale: 0.985 }],
+  },
+  head: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  title: {
+    fontFamily: fonts.medium,
+    fontSize: 13,
+    letterSpacing: 0.5,
+    color: colors.haze,
+  },
+  chevronUp: {
+    transform: [{ rotate: '180deg' }],
+  },
+  dial: {
+    position: 'relative',
+    alignSelf: 'center',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginVertical: 6,
+  },
+  ring: {
+    transform: [{ rotate: '-90deg' }],
+  },
+  center: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+  },
+  centerValue: {
+    fontFamily: fonts.bold,
+    fontSize: 16,
+    letterSpacing: -0.4,
+    color: colors.ice,
+    fontVariant: ['tabular-nums'],
+    textAlign: 'center',
+  },
+  centerValueOpen: {
+    fontSize: 20,
+  },
+  centerLabel: {
+    fontFamily: fonts.regular,
+    fontSize: 12,
+    color: colors.textMuted,
+    marginTop: 2,
+  },
+  breakdownWrap: {
+    width: '100%',
+    marginTop: 14,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 11,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+  },
+  rowFirst: {
+    borderTopWidth: 0,
+  },
+  swatch: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
+  rowLabel: {
+    flex: 1,
+    fontFamily: fonts.medium,
+    fontSize: 15,
+    color: colors.ice,
+  },
+  rowMinutes: {
+    fontFamily: fonts.regular,
+    fontSize: 14,
+    color: colors.textMuted,
+    fontVariant: ['tabular-nums'],
+  },
+  rowShare: {
+    width: 44,
+    textAlign: 'right',
+    fontFamily: fonts.regular,
+    fontSize: 14,
+    color: colors.textMuted,
+    fontVariant: ['tabular-nums'],
+  },
+  empty: {
+    fontFamily: fonts.regular,
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
+    color: colors.textMuted,
+  },
+})
