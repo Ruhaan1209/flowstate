@@ -1,4 +1,5 @@
 import type { Habit, HabitKind } from '../content/habits'
+import { getItem, setItem } from './storage'
 
 /**
  * Habits people create themselves, kept on this device.
@@ -10,19 +11,17 @@ export type CustomKind = Extract<HabitKind, 'timed' | 'count' | 'check'>
 
 export function getCustomHabits(): Habit[] {
   try {
-    const parsed = JSON.parse(localStorage.getItem(KEY) ?? '[]')
-    return Array.isArray(parsed) ? parsed.filter((h) => h && typeof h.id === 'string' && typeof h.label === 'string') : []
+    const parsed = JSON.parse(getItem(KEY) ?? '[]')
+    return Array.isArray(parsed)
+      ? parsed.filter((h) => h && typeof h.id === 'string' && typeof h.label === 'string')
+      : []
   } catch {
     return []
   }
 }
 
 export function saveCustomHabits(habits: Habit[]): void {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(habits))
-  } catch {
-    /* storage unavailable (private mode): the habit lasts for this visit only */
-  }
+  setItem(KEY, JSON.stringify(habits))
 }
 
 export function makeCustomHabit(name: string, kind: CustomKind, target = 1, unit = 'times'): Habit {

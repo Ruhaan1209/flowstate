@@ -93,10 +93,16 @@ export function skyFor(minutes: number): Sky {
   }
 }
 
-/** A flat CSS version of the sky (sky over water) for small swatches and the Progress gallery */
-export function skyGradient(minutes: number): string {
+/** Gradient stops (sky over water) for React Native LinearGradient swatches */
+export function skyGradientColors(minutes: number): {
+  colors: [string, string, string, string, string, string]
+  locations: [number, number, number, number, number, number]
+} {
   const s = skyFor(minutes)
-  return `linear-gradient(180deg, ${s.top} 0%, ${s.upper} 30%, ${s.lower} 52%, ${s.horizon} 69%, ${s.waterTop} 70%, ${s.waterBottom} 100%)`
+  return {
+    colors: [s.top, s.upper, s.lower, s.horizon, s.waterTop, s.waterBottom],
+    locations: [0, 0.3, 0.52, 0.69, 0.7, 1],
+  }
 }
 
 /** A small repeatable random number generator, so a postcard looks the same every time it's shown */

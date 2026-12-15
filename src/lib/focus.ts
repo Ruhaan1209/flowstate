@@ -1,4 +1,5 @@
 import { createStore } from './store'
+import { getItem, removeItem, setItem } from './storage'
 import { dateKey } from './tracker'
 import { logStore } from './useTracker'
 
@@ -42,7 +43,7 @@ const SESSIONS_KEY = 'flowstate.focusSessions'
 
 function read<T>(key: string, fallback: T): T {
   try {
-    const raw = localStorage.getItem(key)
+    const raw = getItem(key)
     return raw ? (JSON.parse(raw) as T) : fallback
   } catch {
     return fallback
@@ -50,12 +51,8 @@ function read<T>(key: string, fallback: T): T {
 }
 
 function write(key: string, value: unknown) {
-  try {
-    if (value == null) localStorage.removeItem(key)
-    else localStorage.setItem(key, JSON.stringify(value))
-  } catch {
-    /* storage unavailable (private mode): the session lasts for this visit only */
-  }
+  if (value == null) removeItem(key)
+  else setItem(key, JSON.stringify(value))
 }
 
 export const activeStore = createStore<ActiveSession | null>(

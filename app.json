@@ -1,0 +1,39 @@
+{
+  "expo": {
+    "name": "Flowstate",
+    "slug": "flowstate",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#070a12",
+    "splash": {
+      "image": "./assets/brand/flowstate-wordmark.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#070a12"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.flowstate.app",
+      "infoPlist": {
+        "UIStatusBarStyle": "UIStatusBarStyleLightContent",
+        "UIViewControllerBasedStatusBarAppearance": true
+      }
+    },
+    "android": {
+      "package": "com.flowstate.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#070a12"
+      },
+      "edgeToEdgeEnabled": true
+    },
+    "web": {
+      "bundler": "metro",
+      "backgroundColor": "#070a12"
+    },
+    "plugins": [
+      "expo-status-bar",
+      "expo-splash-screen",
+      "expo-font"
+    ]
+  }
+}

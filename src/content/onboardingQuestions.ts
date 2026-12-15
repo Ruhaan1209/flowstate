@@ -55,7 +55,6 @@ export const onboardingQuestions: OnboardingQuestion[] = [
       src: 'photo-1773080830289-042befa83567',
       unsplash: true,
       alt: 'Two dark towers seen from below, a narrow slice of twilight sky between them fading from blue to ember.',
-      position: '50% 50%',
       exposure: 1,
       source: 'https://unsplash.com/photos/oAGWOVLiGwI (Ishaan Sen)',
     },

@@ -1,132 +1,234 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { OverlayContext } from '../components/overlay'
-import { Stage } from '../components/Stage'
+import { BlurView } from 'expo-blur'
+import { useEffect, useRef, useState, type ComponentRef } from 'react'
+import {
+  Animated,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { ProgressGridIcon, SunHorizonIcon, TimerIcon } from '../components/Icons'
+import { useFrameDimensions } from '../components/PhoneFrame'
+import { SunsetBackground } from '../components/SunsetBackground'
+import { activeStore } from '../lib/focus'
+import { hapticSelection } from '../lib/haptics'
+import { useStore } from '../lib/store'
+import { colors, GUTTER, TAB_BAR_HEIGHT, fonts } from '../theme'
 import Focus from './Focus'
 import Today from './Today'
-import { activeStore } from '../lib/focus'
-import { useStore } from '../lib/store'
-import './AppShell.css'
 
-const TABS: { id: string; label: string; icon: ReactNode }[] = [
-  {
-    id: 'today',
-    label: 'Today',
-    icon: (
-      // a sun on the horizon
-      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-        <path d="M3 17h18M6.5 17a5.5 5.5 0 0 1 11 0M12 6.5V4.5M5.6 9.1 4.2 7.7M18.4 9.1l1.4-1.4M7 20.5h10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      </svg>
-    ),
-  },
-  {
-    id: 'focus',
-    label: 'Focus',
-    icon: (
-      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-        <circle cx="12" cy="13" r="7.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
-        <path d="M12 9.5V13l2.2 1.6M10 3.5h4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    ),
-  },
-  {
-    id: 'progress',
-    label: 'Progress',
-    icon: (
-      // a little activity grid
-      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-        <g fill="currentColor">
-          <rect x="4" y="4" width="4.2" height="4.2" rx="1.2" opacity="0.45" />
-          <rect x="9.9" y="4" width="4.2" height="4.2" rx="1.2" />
-          <rect x="15.8" y="4" width="4.2" height="4.2" rx="1.2" opacity="0.7" />
-          <rect x="4" y="9.9" width="4.2" height="4.2" rx="1.2" />
-          <rect x="9.9" y="9.9" width="4.2" height="4.2" rx="1.2" opacity="0.45" />
-          <rect x="15.8" y="9.9" width="4.2" height="4.2" rx="1.2" />
-          <rect x="4" y="15.8" width="4.2" height="4.2" rx="1.2" opacity="0.7" />
-          <rect x="9.9" y="15.8" width="4.2" height="4.2" rx="1.2" />
-          <rect x="15.8" y="15.8" width="4.2" height="4.2" rx="1.2" opacity="0.45" />
-        </g>
-      </svg>
-    ),
-  },
-]
+const TABS = [
+  { id: 'today', label: 'Today' },
+  { id: 'focus', label: 'Focus' },
+  { id: 'progress', label: 'Progress' },
+] as const
 
-function ComingSoon({ title, children }: { title: string; children: ReactNode }) {
+function RunningDot() {
+  const pulse = useRef(new Animated.Value(1)).current
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 0.45, duration: 1200, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 1, duration: 1200, useNativeDriver: true }),
+      ]),
+    )
+    loop.start()
+    return () => loop.stop()
+  }, [pulse])
+
+  return <Animated.View style={[styles.runningDot, { opacity: pulse }]} />
+}
+
+function ComingSoon({ title, text }: { title: string; text: string }) {
+  const insets = useSafeAreaInsets()
   return (
-    <div className="soon">
-      <h1 className="soon__title">{title}</h1>
-      <p className="soon__text">{children}</p>
-    </div>
+    <View style={[styles.soon, { paddingBottom: TAB_BAR_HEIGHT + insets.bottom }]}>
+      <Text style={styles.soonTitle}>{title}</Text>
+      <Text style={styles.soonText}>{text}</Text>
+    </View>
   )
 }
 
 /**
  * The app after onboarding: three pages side by side. Swipe between them, or tap the tab bar,
- * which stays at the bottom of the screen at all times.
+ * which stays frosted at the bottom of the screen at all times.
  */
 export default function AppShell() {
-  const pagesRef = useRef<HTMLDivElement>(null)
+  const insets = useSafeAreaInsets()
+  const { width } = useFrameDimensions()
+  const pagerRef = useRef<ComponentRef<typeof ScrollView>>(null)
   const [tab, setTab] = useState(0)
-  const [overlay, setOverlay] = useState<HTMLElement | null>(null)
   const focusRunning = !!useStore(activeStore)
 
-  useEffect(() => {
-    const pages = pagesRef.current
-    if (!pages) return
-    let frame = 0
-    const onScroll = () => {
-      if (frame) return
-      frame = requestAnimationFrame(() => {
-        frame = 0
-        setTab(Math.round(pages.scrollLeft / (pages.clientWidth || 1)))
-      })
-    }
-    pages.addEventListener('scroll', onScroll, { passive: true })
-    return () => {
-      pages.removeEventListener('scroll', onScroll)
-      cancelAnimationFrame(frame)
-    }
-  }, [])
-
   const goTo = (index: number) => {
-    const pages = pagesRef.current
-    if (!pages) return
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    pages.scrollTo({ left: index * pages.clientWidth, behavior: reduced ? 'auto' : 'smooth' })
+    if (index !== tab) hapticSelection()
+    setTab(index)
+    pagerRef.current?.scrollTo({ x: index * width, animated: true })
   }
 
+  const onMomentumEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const idx = Math.round(e.nativeEvent.contentOffset.x / Math.max(1, width))
+    if (idx !== tab) {
+      setTab(idx)
+    }
+  }
+
+  const renderIcon = (id: (typeof TABS)[number]['id'], active: boolean) => {
+    const color = active ? colors.ice : 'rgba(169, 188, 207, 0.6)'
+    switch (id) {
+      case 'today':
+        return <SunHorizonIcon size={22} color={color} />
+      case 'focus':
+        return <TimerIcon size={22} color={color} />
+      case 'progress':
+        return <ProgressGridIcon size={22} color={color} />
+    }
+  }
+
+  const tabBarTotalHeight = TAB_BAR_HEIGHT + insets.bottom
+
   return (
-    <Stage className="shell">
-      <OverlayContext.Provider value={overlay}>
-        {/* A low sunset glow resting just above the tab bar, behind every page */}
-        <div className="shell__glow" aria-hidden="true" />
-        <div ref={pagesRef} className="shell__pages">
-          <section className="shell__page" aria-label="Today" inert={tab !== 0}>
-            <Today />
-          </section>
-          <section className="shell__page" aria-label="Focus" inert={tab !== 1}>
-            <Focus />
-          </section>
-          <section className="shell__page" aria-label="Progress" inert={tab !== 2}>
-            <ComingSoon title="Progress">Your year at a glance, and where your time is going.</ComingSoon>
-          </section>
-        </div>
+    <View style={styles.root}>
+      <SunsetBackground glowIntensity={0.85} />
 
-        <nav className="tabbar" aria-label="Sections">
-          {TABS.map((t, i) => (
-            <button
-              key={t.id}
-              className={`tabbar__tab${tab === i ? ' is-active' : ''}${t.id === 'focus' && focusRunning ? ' is-running' : ''}`}
-              aria-current={tab === i ? 'page' : undefined}
-              onClick={() => goTo(i)}
-            >
-              <span className="tabbar__icon">{t.icon}</span>
-              <span>{t.label}</span>
-            </button>
-          ))}
-        </nav>
+      <ScrollView
+        ref={pagerRef}
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        onMomentumScrollEnd={onMomentumEnd}
+        scrollEventThrottle={16}
+        bounces={false}
+        style={styles.pager}
+      >
+        <View style={{ width }}>
+          <Today />
+        </View>
+        <View style={{ width }}>
+          <Focus />
+        </View>
+        <View style={{ width }}>
+          <ComingSoon
+            title="Progress"
+            text="Your year at a glance, and where your time is going."
+          />
+        </View>
+      </ScrollView>
 
-        <div ref={setOverlay} className="shell__overlay" />
-      </OverlayContext.Provider>
-    </Stage>
+      {/* Frosted iOS bottom tab bar */}
+      <View style={[styles.tabBarWrap, { height: tabBarTotalHeight, paddingBottom: insets.bottom }]}>
+        <BlurView intensity={36} tint="dark" style={StyleSheet.absoluteFill} />
+        <View style={styles.tabBarOverlay} pointerEvents="none" />
+        <View style={styles.tabBarRow}>
+          {TABS.map((t, i) => {
+            const active = tab === i
+            return (
+              <Pressable
+                key={t.id}
+                onPress={() => goTo(i)}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                style={({ pressed }) => [styles.tab, pressed && styles.tabPressed]}
+              >
+                <View style={styles.tabIconWrap}>
+                  {renderIcon(t.id, active)}
+                  {t.id === 'focus' && focusRunning && <RunningDot />}
+                </View>
+                <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>{t.label}</Text>
+              </Pressable>
+            )
+          })}
+        </View>
+      </View>
+    </View>
   )
 }
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: colors.night950,
+  },
+  pager: {
+    flex: 1,
+  },
+  tabBarWrap: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+    overflow: 'hidden',
+  },
+  tabBarOverlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(7, 10, 18, 0.58)',
+  },
+  tabBarRow: {
+    flex: 1,
+    flexDirection: 'row',
+    paddingHorizontal: 12,
+  },
+  tab: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  tabPressed: {
+    transform: [{ scale: 0.94 }],
+  },
+  tabIconWrap: {
+    position: 'relative',
+  },
+  runningDot: {
+    position: 'absolute',
+    top: -1,
+    right: -3,
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    backgroundColor: colors.ember,
+    borderWidth: 1.5,
+    borderColor: 'rgba(7, 10, 18, 0.9)',
+  },
+  tabLabel: {
+    fontSize: 11,
+    fontFamily: fonts.medium,
+    letterSpacing: 0.2,
+    color: 'rgba(169, 188, 207, 0.6)',
+  },
+  tabLabelActive: {
+    color: colors.ice,
+  },
+  soon: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: GUTTER,
+  },
+  soonTitle: {
+    marginBottom: 12,
+    fontSize: 40,
+    fontFamily: fonts.black,
+    letterSpacing: -1.5,
+    lineHeight: 42,
+    color: colors.ice,
+  },
+  soonText: {
+    maxWidth: 300,
+    fontFamily: fonts.regular,
+    fontSize: 15,
+    lineHeight: 22,
+    color: colors.textMuted,
+  },
+})

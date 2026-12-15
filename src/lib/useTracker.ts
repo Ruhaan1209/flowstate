@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { AppState } from 'react-native'
 import { HABITS, focusGoalMinutes, type Habit } from '../content/habits'
 import { getCustomHabits, saveCustomHabits } from './customHabits'
 import { getAnswers, saveAnswers } from './profile'
@@ -16,11 +17,13 @@ export function useToday(): string {
   const [today, setToday] = useState(() => dateKey())
   useEffect(() => {
     const check = () => setToday(dateKey())
-    const timer = window.setInterval(check, 60_000)
-    document.addEventListener('visibilitychange', check)
+    const timer = setInterval(check, 60_000)
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') check()
+    })
     return () => {
-      window.clearInterval(timer)
-      document.removeEventListener('visibilitychange', check)
+      clearInterval(timer)
+      sub.remove()
     }
   }, [])
   return today
