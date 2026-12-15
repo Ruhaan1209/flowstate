@@ -14,6 +14,8 @@ export const colors = {
   ember: '#ff984d',
   horizon: '#fe893a',
   ice: '#eef5fc',
+  /** The orange of the sunset glow along the bottom of the app. */
+  sunset: '#c4682e',
 
   text: '#eef5fc',
   textMuted: 'rgba(238, 245, 252, 0.72)',
@@ -30,14 +32,14 @@ export const colors = {
 } as const
 
 /**
- * Focus ring colours, one per timed habit, in the order habits are listed. Soft neutrals
- * pulled from the sunset and night sky so the ring sits quietly on the background: clay,
- * haze blue, dusty rose, sand, slate and taupe. General focus is ivory; anything past the
- * sixth habit is grouped as "Other" in a dim grey.
+ * Focus ring colours, one per timed habit, in the order habits are listed. Rich, saturated
+ * sunset and dusk tones that stand apart from each other on the navy background: ember
+ * orange, dusk blue, rose, violet, apricot and wine. General focus is ivory; anything past
+ * the sixth habit is grouped as "Other" in a dim grey.
  */
 export const focusColors = {
-  series: ['#d49a74', '#8fa8c4', '#c4929b', '#dcc7a1', '#6f85a3', '#a8978a'],
-  general: '#f2ead8',
+  series: ['#e86a2c', '#4a86d8', '#d6456e', '#8f6ad8', '#f2a65a', '#9c2f4a'],
+  general: '#f4ecda',
   other: '#5d6678',
 } as const
 
