@@ -6,7 +6,7 @@ import { GENERAL_FOCUS } from '../lib/focus'
 import { hapticSelection } from '../lib/haptics'
 import type { DayLog } from '../lib/tracker'
 import { formatMinutes } from '../lib/tracker'
-import { colors, fonts } from '../theme'
+import { colors, focusColors, fonts } from '../theme'
 import { ChevronIcon } from './Icons'
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -19,9 +19,9 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
  * opens up: the ring grows into a chart of where today's focus time went, one colour per
  * timed habit, with a list of each habit's time and share below it.
  */
-const SERIES = ['#e07f45', '#4f9ae6', '#e0699a', '#c48c2c', '#9a86ee', '#27b394']
-const GENERAL = '#c9d3e0'
-const OTHER = '#6b7385'
+const SERIES = focusColors.series
+const GENERAL = focusColors.general
+const OTHER = focusColors.other
 
 const R = 34
 const STROKE = 6
