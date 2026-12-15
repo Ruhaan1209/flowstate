@@ -16,7 +16,7 @@ import {
   View,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg'
+import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg'
 import { ArrowIcon, CheckIcon } from '../components/Icons'
 import { Wordmark } from '../components/Logo'
 import { useFrameDimensions } from '../components/PhoneFrame'
@@ -105,23 +105,24 @@ function PanelPhoto({ photo, grade }: { photo: IntroSection['photo']; grade: Pho
             locations={[0, 0.38, 0.72, 1]}
             style={StyleSheet.absoluteFill}
           />
-          {/* Soft, organic warm golden-amber illumination radiating from beneath the lamp shade */}
+          {/* Lamplight kept where the lamp actually is: a tight warm glow under the shade and a
+              faint pool on the desk. No wide haze across the screen. */}
           <Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style={StyleSheet.absoluteFill}>
             <Defs>
-              <RadialGradient id="lamp-bulb" cx="76%" cy="48%" rx="26%" ry="10%" fx="76%" fy="47%">
-                <Stop offset="0%" stopColor="#ffe4b5" stopOpacity={0.52} />
-                <Stop offset="48%" stopColor="#f0a856" stopOpacity={0.24} />
-                <Stop offset="100%" stopColor="#dc8c42" stopOpacity={0} />
+              {/* Each gradient fills its own ellipse (objectBoundingBox), so the shape is the
+                  same on iOS, Android and web. Web SVG ignores rx/ry on gradients. */}
+              <RadialGradient id="lamp-bulb" cx="50%" cy="50%" r="50%">
+                <Stop offset="0%" stopColor="#ffe2b0" stopOpacity={0.5} />
+                <Stop offset="60%" stopColor="#f0a856" stopOpacity={0.16} />
+                <Stop offset="100%" stopColor="#f0a856" stopOpacity={0} />
               </RadialGradient>
-              <RadialGradient id="lamp-spill" cx="74%" cy="60%" rx="44%" ry="24%" fx="76%" fy="49%">
-                <Stop offset="0%" stopColor="#f6b464" stopOpacity={0.38} />
-                <Stop offset="45%" stopColor="#dc9248" stopOpacity={0.18} />
-                <Stop offset="80%" stopColor="#b07038" stopOpacity={0.05} />
-                <Stop offset="100%" stopColor="#0a1834" stopOpacity={0} />
+              <RadialGradient id="lamp-pool" cx="50%" cy="50%" r="50%">
+                <Stop offset="0%" stopColor="#f2b26a" stopOpacity={0.24} />
+                <Stop offset="100%" stopColor="#f2b26a" stopOpacity={0} />
               </RadialGradient>
             </Defs>
-            <Rect x={0} y={0} width={100} height={100} fill="url(#lamp-spill)" />
-            <Rect x={0} y={0} width={100} height={100} fill="url(#lamp-bulb)" />
+            <Ellipse cx={78} cy={70} rx={26} ry={4.5} fill="url(#lamp-pool)" />
+            <Ellipse cx={80} cy={46} rx={15} ry={6} fill="url(#lamp-bulb)" />
           </Svg>
         </>
       )}
