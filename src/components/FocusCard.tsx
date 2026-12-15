@@ -57,7 +57,7 @@ export default function FocusCard({ timed, day, goal }: { timed: Habit[]; day: D
   const reduced = useReducedMotion()
   const { width, height } = useFrameDimensions()
   // The card is the hero of the Today page: the ring scales with the screen, within limits.
-  const cardRing = Math.round(Math.max(150, Math.min(width * 0.52, height * 0.25, 210)))
+  const cardRing = Math.round(Math.max(120, Math.min(width * 0.36, height * 0.165, 150)))
 
   useEffect(() => {
     if (!open) return
@@ -291,8 +291,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   cardRing: {
-    marginTop: 18,
-    marginBottom: 18,
+    marginTop: 14,
+    marginBottom: 14,
   },
   dialOpen: {
     alignSelf: 'center',
