@@ -7,6 +7,7 @@ import { hapticSelection } from '../lib/haptics'
 import type { DayLog } from '../lib/tracker'
 import { formatMinutes } from '../lib/tracker'
 import { colors, fonts } from '../theme'
+import FocusPie from './FocusPie'
 import { ChevronIcon } from './Icons'
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -14,8 +15,8 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
 }
 
 /**
- * Daily focus card. Collapsed, the ring shows progress toward the goal. Tap it and the card
- * opens up: the ring grows into a chart of where today's focus time went, one colour per
+ * Daily focus card. Collapsed, a small pie shows which habits today's focus time came from,
+ * with the unfilled part being what's left of the goal. Tap it and the card opens up: the ring grows into a chart of where today's focus time went, one colour per
  * timed habit, with a list of each habit's time and share below it.
  */
 const SERIES = ['#e07f45', '#4f9ae6', '#e0699a', '#c48c2c', '#9a86ee', '#27b394']
@@ -63,7 +64,7 @@ export default function FocusCard({ timed, day, goal }: { timed: Habit[]; day: D
   let start = 0
   const arcs = slices.map((slice) => {
     const length = (slice.minutes / whole) * C
-    const gap = open && slices.length > 1 ? SLICE_GAP : 0
+    const gap = slices.length > 1 ? SLICE_GAP : 0
     const arc = {
       ...slice,
       dash: Math.max(0.01, length - gap),
@@ -73,7 +74,6 @@ export default function FocusCard({ timed, day, goal }: { timed: Habit[]; day: D
     return arc
   })
 
-  const closedColor = goalMet ? colors.ember : colors.ice
   const dialSize = open ? 176 : 80
 
   const note = goalMet
@@ -83,6 +83,12 @@ export default function FocusCard({ timed, day, goal }: { timed: Habit[]; day: D
     : timed.length
       ? `${timed.map((h) => h.label).join(', ')} count toward this`
       : 'Focus sessions will count toward this'
+
+  const renderPie = () => (
+    <View style={[styles.dial, { width: dialSize, height: dialSize }]}>
+      <FocusPie slices={slices} whole={whole} size={dialSize} />
+    </View>
+  )
 
   const renderRing = () => (
     <View style={[styles.dial, { width: dialSize, height: dialSize }, open && styles.dialOpen]}>
@@ -95,7 +101,7 @@ export default function FocusCard({ timed, day, goal }: { timed: Habit[]; day: D
             cy={40}
             r={R}
             fill="none"
-            stroke={open ? arc.color : closedColor}
+            stroke={arc.color}
             strokeWidth={STROKE}
             strokeLinecap="round"
             strokeDasharray={`${arc.dash} ${C}`}
@@ -167,7 +173,7 @@ export default function FocusCard({ timed, day, goal }: { timed: Habit[]; day: D
         </>
       ) : (
         <View style={styles.collapsedRow}>
-          {renderRing()}
+          {renderPie()}
           <View style={styles.textCol}>
             <View style={styles.titleRow}>
               <Text style={styles.title}>Daily focus</Text>
