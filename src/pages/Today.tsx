@@ -685,8 +685,8 @@ const styles = StyleSheet.create({
   },
   greeting: {
     fontSize: 34,
-    fontFamily: fonts.black,
-    letterSpacing: -1.3,
+    fontFamily: fonts.display,
+    letterSpacing: -0.3,
     lineHeight: 36,
     color: colors.ice,
   },
@@ -728,8 +728,8 @@ const styles = StyleSheet.create({
   },
   habitsTitle: {
     fontSize: 20,
-    fontFamily: fonts.bold,
-    letterSpacing: -0.4,
+    fontFamily: fonts.headline,
+    letterSpacing: -0.2,
     color: colors.ice,
   },
   addBtn: {

@@ -172,8 +172,8 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 24,
-    fontFamily: fonts.bold,
-    letterSpacing: -0.6,
+    fontFamily: fonts.headline,
+    letterSpacing: -0.3,
     lineHeight: 28,
     color: colors.ice,
     marginBottom: 20,

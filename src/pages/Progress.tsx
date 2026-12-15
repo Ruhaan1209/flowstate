@@ -534,9 +534,9 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
   title: {
-    fontFamily: fonts.black,
+    fontFamily: fonts.display,
     fontSize: 36,
-    letterSpacing: -1.3,
+    letterSpacing: -0.4,
     lineHeight: 38,
     color: colors.ice,
     marginBottom: 6,
@@ -735,9 +735,9 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   postcardsTitle: {
-    fontFamily: fonts.bold,
+    fontFamily: fonts.headline,
     fontSize: 20,
-    letterSpacing: -0.4,
+    letterSpacing: -0.2,
     color: colors.ice,
   },
   postcardsCount: {
