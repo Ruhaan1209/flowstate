@@ -64,6 +64,13 @@ export async function seedDemoYear(): Promise<void> {
     }
   }
 
+  await seedProfile()
+  setItem('flowstate.log', JSON.stringify(log))
+  setItem('flowstate.focusSessions', JSON.stringify(sessions))
+}
+
+/** The same onboarded profile and habits as the demo, with no history at all. */
+async function seedProfile(): Promise<void> {
   await resetAllStorage()
   setItem('flowstate.introSeen', '1')
   setItem('flowstate.name', 'Ruhaan')
@@ -74,6 +81,12 @@ export async function seedDemoYear(): Promise<void> {
       focusTime: ['1h'],
     }),
   )
-  setItem('flowstate.log', JSON.stringify(log))
-  setItem('flowstate.focusSessions', JSON.stringify(sessions))
+}
+
+/**
+ * Dev helper (?fresh): a user who has just finished onboarding: name, habits and focus goal
+ * are set, but nothing has been logged yet: no streaks, focus sessions or postcards.
+ */
+export async function seedFreshAccount(): Promise<void> {
+  await seedProfile()
 }

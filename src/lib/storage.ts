@@ -19,6 +19,14 @@ export async function hydrateStorage(): Promise<void> {
       window.history.replaceState(null, '', window.location.pathname + (qs ? `?${qs}` : ''))
       return
     }
+    if (params.has('fresh')) {
+      const { seedFreshAccount } = await import('./demoSeed')
+      await seedFreshAccount()
+      params.delete('fresh')
+      const qs = params.toString()
+      window.history.replaceState(null, '', window.location.pathname + (qs ? `?${qs}` : ''))
+      return
+    }
     if (params.has('demo')) {
       const { seedDemoYear } = await import('./demoSeed')
       await seedDemoYear()
