@@ -532,11 +532,6 @@ export default function Today() {
   const day = log[today] ?? {}
   const dayStreak = focusStreak(log, goal, today)
   const doneCount = habits.filter((h) => day[h.id]?.done).length
-  const dateLabel = new Date().toLocaleDateString(undefined, {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  })
   const open = openId ? lookup[openId] : null
 
   const onRow = (habit: Habit) => {
@@ -563,7 +558,6 @@ export default function Today() {
     >
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-          <Text style={styles.date}>{dateLabel}</Text>
           <Text style={styles.greeting}>{greeting(name)}</Text>
         </View>
         <View style={[styles.streakChip, !dayStreak && styles.streakChipCold]}>
@@ -678,14 +672,6 @@ const styles = StyleSheet.create({
   },
   headerLeft: {
     flex: 1,
-  },
-  date: {
-    marginBottom: 8,
-    fontSize: 12.5,
-    fontFamily: fonts.medium,
-    letterSpacing: 1,
-    textTransform: 'uppercase',
-    color: colors.haze,
   },
   greeting: {
     fontSize: 34,
