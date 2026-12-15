@@ -17,8 +17,9 @@ import { SunsetBackground } from '../components/SunsetBackground'
 import { activeStore } from '../lib/focus'
 import { hapticSelection } from '../lib/haptics'
 import { useStore } from '../lib/store'
-import { colors, GUTTER, TAB_BAR_HEIGHT, fonts } from '../theme'
+import { colors, TAB_BAR_HEIGHT, fonts } from '../theme'
 import Focus from './Focus'
+import Progress from './Progress'
 import Today from './Today'
 
 const TABS = [
@@ -42,16 +43,6 @@ function RunningDot() {
   }, [pulse])
 
   return <Animated.View style={[styles.runningDot, { opacity: pulse }]} />
-}
-
-function ComingSoon({ title, text }: { title: string; text: string }) {
-  const insets = useSafeAreaInsets()
-  return (
-    <View style={[styles.soon, { paddingBottom: TAB_BAR_HEIGHT + insets.bottom }]}>
-      <Text style={styles.soonTitle}>{title}</Text>
-      <Text style={styles.soonText}>{text}</Text>
-    </View>
-  )
 }
 
 /**
@@ -113,10 +104,7 @@ export default function AppShell() {
           <Focus />
         </View>
         <View style={{ width }}>
-          <ComingSoon
-            title="Progress"
-            text="Your year at a glance, and where your time is going."
-          />
+          <Progress />
         </View>
       </ScrollView>
 
@@ -210,25 +198,5 @@ const styles = StyleSheet.create({
   },
   tabLabelActive: {
     color: colors.ice,
-  },
-  soon: {
-    flex: 1,
-    justifyContent: 'center',
-    paddingHorizontal: GUTTER,
-  },
-  soonTitle: {
-    marginBottom: 12,
-    fontSize: 40,
-    fontFamily: fonts.black,
-    letterSpacing: -1.5,
-    lineHeight: 42,
-    color: colors.ice,
-  },
-  soonText: {
-    maxWidth: 300,
-    fontFamily: fonts.regular,
-    fontSize: 15,
-    lineHeight: 22,
-    color: colors.textMuted,
   },
 })
