@@ -1,6 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient'
-import { type ReactNode } from 'react'
+import { useCallback, useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react'
 import {
+  Animated,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -10,50 +11,105 @@ import {
   View,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { duration, easing, nativeDriver, spring, useReducedMotion } from '../lib/motion'
 import { colors, GUTTER, fonts } from '../theme'
 import { IPHONE_16_WIDTH, useFrameDimensions } from './PhoneFrame'
 
+export type BottomSheetHandle = {
+  /** Slides the sheet away, then calls `onClose`. */
+  dismiss: () => void
+}
+
 /**
  * Native iOS-style bottom sheet with scrim, drag grip, keyboard avoidance,
- * and safe-area bottom inset.
+ * and safe-area bottom inset. The scrim fades while the sheet springs up from below, and
+ * closing plays the same motion in reverse before `onClose` fires.
  */
 export function BottomSheet({
   visible,
   title,
   onClose,
   children,
+  ref,
 }: {
   visible: boolean
   title: string
   onClose: () => void
   children: ReactNode
+  ref?: Ref<BottomSheetHandle>
 }) {
   const insets = useSafeAreaInsets()
-  const { isFramed } = useFrameDimensions()
+  const { isFramed, height } = useFrameDimensions()
+  const reduced = useReducedMotion()
+  const scrim = useRef(new Animated.Value(0)).current
+  const offset = useRef(new Animated.Value(height)).current
+  const [sheetHeight, setSheetHeight] = useState(height)
+  const closing = useRef(false)
+
+  useEffect(() => {
+    if (!visible) return
+    closing.current = false
+    scrim.setValue(0)
+    offset.setValue(reduced ? 24 : height)
+    Animated.parallel([
+      Animated.timing(scrim, {
+        toValue: 1,
+        duration: duration.base,
+        easing: easing.out,
+        useNativeDriver: nativeDriver,
+      }),
+      Animated.spring(offset, { toValue: 0, ...spring.sheet, useNativeDriver: nativeDriver }),
+    ]).start()
+  }, [visible, reduced, height, scrim, offset])
+
+  const dismiss = useCallback(() => {
+    if (closing.current) return
+    closing.current = true
+    Animated.parallel([
+      Animated.timing(scrim, {
+        toValue: 0,
+        duration: duration.base,
+        easing: easing.in,
+        useNativeDriver: nativeDriver,
+      }),
+      Animated.timing(offset, {
+        toValue: reduced ? 24 : sheetHeight + 40,
+        duration: duration.base,
+        easing: easing.in,
+        useNativeDriver: nativeDriver,
+      }),
+    ]).start(() => onClose())
+  }, [scrim, offset, reduced, sheetHeight, onClose])
+
+  useImperativeHandle(ref, () => ({ dismiss }), [dismiss])
 
   return (
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType="none"
       statusBarTranslucent
-      onRequestClose={onClose}
+      onRequestClose={dismiss}
     >
       <KeyboardAvoidingView
         style={styles.root}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        <Pressable
-          style={styles.scrim}
-          accessibilityRole="button"
-          accessibilityLabel="Close sheet"
-          onPress={onClose}
-        />
-        <View
+        <Animated.View style={[styles.scrim, { opacity: scrim }]}>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            accessibilityRole="button"
+            accessibilityLabel="Close sheet"
+            onPress={dismiss}
+          />
+        </Animated.View>
+        <Animated.View
+          onLayout={(e) => setSheetHeight(e.nativeEvent.layout.height)}
           style={[
             styles.sheet,
             isFramed && styles.sheetFramed,
             { paddingBottom: Math.max(26, insets.bottom + 16) },
+            { opacity: reduced ? scrim : 1, transform: [{ translateY: offset }] },
           ]}
         >
           <LinearGradient
@@ -69,7 +125,7 @@ export function BottomSheet({
           <View style={styles.grip} />
           <Text style={styles.title}>{title}</Text>
           {children}
-        </View>
+        </Animated.View>
       </KeyboardAvoidingView>
     </Modal>
   )

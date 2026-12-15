@@ -10,9 +10,12 @@ import {
   View,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { BottomSheet } from '../components/BottomSheet'
+import { BottomSheet, type BottomSheetHandle } from '../components/BottomSheet'
+import { CheckMark } from '../components/CheckMark'
+import { FadeInUp } from '../components/FadeInUp'
+import { PressableScale } from '../components/PressableScale'
 import FocusCard from '../components/FocusCard'
-import { CheckIcon, FlameIcon, PlusIcon } from '../components/Icons'
+import { FlameIcon, PlusIcon } from '../components/Icons'
 import { HABITS, HABIT_GROUPS, type Habit } from '../content/habits'
 import { makeCustomHabit, type CustomKind } from '../lib/customHabits'
 import { greeting } from '../lib/greeting'
@@ -130,6 +133,7 @@ function LogSheet({
   const [minutes, setMinutes] = useState(entry?.minutes ?? 30)
   const [count, setCount] = useState(entry?.count ?? 0)
   const [time, setTime] = useState(entry?.time ?? settings.wakeTarget)
+  const sheet = useRef<BottomSheetHandle>(null)
 
   const entryFor = (): HabitEntry | null => {
     if (habit.kind === 'timed') return minutes > 0 ? { minutes, done: true } : null
@@ -147,7 +151,7 @@ function LogSheet({
   }
 
   return (
-    <BottomSheet visible title={habit.prompt} onClose={onClose}>
+    <BottomSheet ref={sheet} visible title={habit.prompt} onClose={onClose}>
       {habit.kind === 'timed' && (
         <View style={styles.sheetBody}>
           <Text style={styles.sheetValue}>{minutes ? formatMinutes(minutes) : 'None'}</Text>
@@ -247,23 +251,24 @@ function LogSheet({
       )}
 
       <View style={styles.sheetActions}>
-        <Pressable
+        <PressableScale
           onPress={() => {
             hapticSuccess()
             onSave(entryFor())
-            onClose()
+            sheet.current?.dismiss()
           }}
-          style={({ pressed }) => [styles.sheetSave, pressed && styles.btnPressed]}
+          scaleTo={0.97}
+          style={styles.sheetSave}
         >
           <LinearGradient colors={['#ffffff', '#e8f0f8']} style={StyleSheet.absoluteFill} />
           <Text style={styles.sheetSaveText}>Save</Text>
-        </Pressable>
+        </PressableScale>
         {entry && (
           <Pressable
             onPress={() => {
               hapticLight()
               onSave(null)
-              onClose()
+              sheet.current?.dismiss()
             }}
             style={styles.sheetClear}
           >
@@ -315,6 +320,7 @@ function AddHabitsSheet({
   const [kind, setKind] = useState<CustomKind>('timed')
   const [target, setTarget] = useState(10)
   const [unit, setUnit] = useState('')
+  const sheet = useRef<BottomSheetHandle>(null)
 
   const toggle = (id: string) => {
     hapticSelection()
@@ -334,6 +340,7 @@ function AddHabitsSheet({
 
   return (
     <BottomSheet
+      ref={sheet}
       visible
       title={mode === 'library' ? 'Add a habit' : 'Create your own'}
       onClose={onClose}
@@ -365,9 +372,7 @@ function AddHabitsSheet({
                           <Text style={styles.habitLabel}>{habit.label}</Text>
                           <Text style={styles.habitStatusText}>{howTracked(habit)}</Text>
                         </View>
-                        <View style={[styles.habitMark, on && styles.habitMarkDone]}>
-                          {on && <CheckIcon size={14} color={colors.ice} strokeWidth={2.6} />}
-                        </View>
+                        <CheckMark done={on} />
                       </Pressable>
                     )
                   })}
@@ -395,7 +400,7 @@ function AddHabitsSheet({
               onPress={() => {
                 hapticSuccess()
                 onAdd(picked)
-                onClose()
+                sheet.current?.dismiss()
               }}
               style={({ pressed }) => [
                 styles.sheetSave,
@@ -488,7 +493,7 @@ function AddHabitsSheet({
                 if (!canCreate) return
                 hapticSuccess()
                 onCreate(makeCustomHabit(name, kind, target, unit))
-                onClose()
+                sheet.current?.dismiss()
               }}
               style={({ pressed }) => [
                 styles.sheetSave,
@@ -556,7 +561,7 @@ export default function Today() {
       ]}
       showsVerticalScrollIndicator={false}
     >
-      <View style={styles.header}>
+      <FadeInUp style={styles.header}>
         <View style={styles.headerLeft}>
           <Text style={styles.greeting}>{greeting(name)}</Text>
         </View>
@@ -566,25 +571,28 @@ export default function Today() {
             {dayStreak}
           </Text>
         </View>
-      </View>
+      </FadeInUp>
 
-      <FocusCard timed={timed} day={day} goal={goal} />
+      <FadeInUp delay={70}>
+        <FocusCard timed={timed} day={day} goal={goal} />
+      </FadeInUp>
 
-      <View>
+      <FadeInUp delay={140}>
         <View style={styles.habitsHead}>
           <View style={styles.habitsTitleRow}>
             <Text style={styles.habitsTitle}>Habits</Text>
-            <Pressable
+            <PressableScale
               onPress={() => {
                 hapticLight()
                 setAdding(true)
               }}
               accessibilityRole="button"
               accessibilityLabel="Add a habit"
-              style={({ pressed }) => [styles.addBtn, pressed && styles.chipPressed]}
+              scaleTo={0.88}
+              style={styles.addBtn}
             >
               <PlusIcon size={15} color={colors.ice} />
-            </Pressable>
+            </PressableScale>
           </View>
           {habits.length > 0 && (
             <Text style={styles.habitsCount}>
@@ -597,39 +605,41 @@ export default function Today() {
           <Text style={styles.habitsEmpty}>No habits yet. Tap + to add one.</Text>
         ) : (
           <View style={styles.habitsList}>
-            {habits.map((habit) => {
+            {habits.map((habit, i) => {
               const entry = day[habit.id]
               const done = !!entry?.done
               const streak = habitStreak(log, habit.id, today)
               return (
-                <Pressable
-                  key={habit.id}
-                  onPress={() => onRow(habit)}
-                  style={({ pressed }) => [styles.habitRow, pressed && styles.rowPressed]}
-                >
-                  <View style={styles.habitText}>
-                    <Text style={[styles.habitLabel, done && styles.habitLabelDone]}>
-                      {habit.label}
-                    </Text>
-                    <View style={styles.habitStatusRow}>
-                      <Text style={styles.habitStatusText}>{statusText(habit, entry, settings)}</Text>
-                      {streak >= 2 && (
-                        <View style={styles.habitStreak}>
-                          <FlameIcon size={11} color={colors.peach} />
-                          <Text style={styles.habitStreakText}>{streak}</Text>
-                        </View>
-                      )}
+                <FadeInUp key={habit.id} delay={200 + Math.min(i, 8) * 45} distance={10}>
+                  <PressableScale
+                    onPress={() => onRow(habit)}
+                    accessibilityRole="button"
+                    accessibilityState={{ checked: done }}
+                    scaleTo={0.975}
+                    style={[styles.habitRow, done && styles.habitRowDone]}
+                  >
+                    <View style={styles.habitText}>
+                      <Text style={[styles.habitLabel, done && styles.habitLabelDone]}>
+                        {habit.label}
+                      </Text>
+                      <View style={styles.habitStatusRow}>
+                        <Text style={styles.habitStatusText}>{statusText(habit, entry, settings)}</Text>
+                        {streak >= 2 && (
+                          <View style={styles.habitStreak}>
+                            <FlameIcon size={11} color={colors.peach} />
+                            <Text style={styles.habitStreakText}>{streak}</Text>
+                          </View>
+                        )}
+                      </View>
                     </View>
-                  </View>
-                  <View style={[styles.habitMark, done && styles.habitMarkDone]}>
-                    {done && <CheckIcon size={14} color={colors.ice} strokeWidth={2.6} />}
-                  </View>
-                </Pressable>
+                    <CheckMark done={done} />
+                  </PressableScale>
+                </FadeInUp>
               )
             })}
           </View>
         )}
-      </View>
+      </FadeInUp>
 
       {open && (
         <LogSheet
@@ -759,6 +769,10 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(238, 245, 252, 0.1)',
     backgroundColor: colors.cardBgLight,
   },
+  habitRowDone: {
+    borderColor: 'rgba(255, 152, 77, 0.2)',
+    backgroundColor: 'rgba(196, 104, 46, 0.08)',
+  },
   rowPressed: {
     transform: [{ scale: 0.985 }],
   },
@@ -795,19 +809,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontFamily: fonts.medium,
     color: colors.peach,
-  },
-  habitMark: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: 'rgba(238, 245, 252, 0.28)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  habitMarkDone: {
-    backgroundColor: colors.sunset,
-    borderColor: colors.sunset,
   },
   /* Sheet styles */
   sheetBody: {

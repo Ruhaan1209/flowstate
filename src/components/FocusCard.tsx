@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { LayoutAnimation, Platform, Pressable, StyleSheet, Text, UIManager, View } from 'react-native'
+import { LayoutAnimation, Platform, StyleSheet, Text, UIManager, View } from 'react-native'
 import Svg, { Circle } from 'react-native-svg'
 import type { Habit } from '../content/habits'
 import { GENERAL_FOCUS } from '../lib/focus'
@@ -8,6 +8,7 @@ import type { DayLog } from '../lib/tracker'
 import { formatMinutes } from '../lib/tracker'
 import { colors, focusColors, fonts } from '../theme'
 import { ChevronIcon } from './Icons'
+import { PressableScale } from './PressableScale'
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true)
@@ -113,16 +114,13 @@ export default function FocusCard({ timed, day, goal }: { timed: Habit[]; day: D
   )
 
   return (
-    <Pressable
+    <PressableScale
       onPress={toggle}
       accessibilityRole="button"
       accessibilityState={{ expanded: open }}
       accessibilityLabel={open ? 'Hide focus breakdown' : 'Show where your focus time went'}
-      style={({ pressed }) => [
-        styles.card,
-        open && styles.cardOpen,
-        pressed && styles.cardPressed,
-      ]}
+      scaleTo={0.985}
+      style={[styles.card, open && styles.cardOpen]}
     >
       {open ? (
         <>
@@ -183,7 +181,7 @@ export default function FocusCard({ timed, day, goal }: { timed: Habit[]; day: D
           </View>
         </View>
       )}
-    </Pressable>
+    </PressableScale>
   )
 }
 
@@ -201,9 +199,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 20,
     backgroundColor: 'rgba(7, 10, 18, 0.54)',
-  },
-  cardPressed: {
-    transform: [{ scale: 0.985 }],
   },
   collapsedRow: {
     flexDirection: 'row',

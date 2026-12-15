@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Circle } from 'react-native-svg'
 import { FlameIcon } from '../components/Icons'
+import { PressableScale } from '../components/PressableScale'
 import { useFrameDimensions } from '../components/PhoneFrame'
 import Postcard from '../components/Postcard'
 import {
@@ -231,16 +232,17 @@ export default function Focus() {
             </View>
           </View>
 
-          <Pressable
+          <PressableScale
             onPress={() => {
               hapticLight()
               setResult(null)
             }}
-            style={({ pressed }) => [styles.primaryBtn, pressed && styles.btnPressed]}
+            scaleTo={0.97}
+            style={styles.primaryBtn}
           >
             <LinearGradient colors={['#ffffff', '#e8f0f8']} style={StyleSheet.absoluteFill} />
             <Text style={styles.primaryBtnText}>Done</Text>
-          </Pressable>
+          </PressableScale>
         </ScrollView>
       </View>
     )
@@ -276,17 +278,18 @@ export default function Focus() {
         </View>
 
         <View style={styles.runningActions}>
-          <Pressable
+          <PressableScale
             onPress={() => {
               hapticMedium()
               if (paused) resume()
               else pause()
             }}
-            style={({ pressed }) => [styles.primaryBtn, pressed && styles.btnPressed]}
+            scaleTo={0.97}
+            style={styles.primaryBtn}
           >
             <LinearGradient colors={['#ffffff', '#e8f0f8']} style={StyleSheet.absoluteFill} />
             <Text style={styles.primaryBtnText}>{paused ? 'Resume' : 'Pause'}</Text>
-          </Pressable>
+          </PressableScale>
 
           <Pressable onPress={end} style={styles.secondaryBtn}>
             <Text style={[styles.secondaryBtnText, confirmEnd && styles.secondaryBtnConfirm]}>
@@ -383,13 +386,14 @@ export default function Focus() {
           </View>
         </View>
 
-        <Pressable
+        <PressableScale
           onPress={begin}
-          style={({ pressed }) => [styles.primaryBtn, styles.startBtn, pressed && styles.btnPressed]}
+          scaleTo={0.97}
+          style={[styles.primaryBtn, styles.startBtn]}
         >
           <LinearGradient colors={['#ffffff', '#e8f0f8']} style={StyleSheet.absoluteFill} />
           <Text style={styles.primaryBtnText}>Start focus</Text>
-        </Pressable>
+        </PressableScale>
 
         {sessions.length > 0 && (
           <View>
@@ -532,9 +536,6 @@ const styles = StyleSheet.create({
   startBtn: {
     marginTop: 6,
     marginBottom: 34,
-  },
-  btnPressed: {
-    transform: [{ scale: 0.98 }],
   },
   secondaryBtn: {
     width: '100%',

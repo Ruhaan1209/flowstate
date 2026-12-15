@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { LayoutAnimation, Platform, Pressable, StyleSheet, Text, UIManager, View } from 'react-native'
+import { LayoutAnimation, Platform, StyleSheet, Text, UIManager, View } from 'react-native'
 import Svg, { Circle } from 'react-native-svg'
 import type { Habit } from '../content/habits'
 import { GENERAL_FOCUS } from '../lib/focus'
@@ -7,6 +7,7 @@ import { hapticSelection } from '../lib/haptics'
 import { formatMinutes, type Log } from '../lib/tracker'
 import { colors, focusColors, fonts } from '../theme'
 import { ChevronIcon } from './Icons'
+import { PressableScale } from './PressableScale'
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true)
@@ -105,12 +106,13 @@ export default function RangeFocusCard({
   const dialSize = open ? 180 : 148
 
   return (
-    <Pressable
+    <PressableScale
       onPress={toggle}
       accessibilityRole="button"
       accessibilityState={{ expanded: open }}
       accessibilityLabel={open ? 'Hide focus breakdown' : 'Show where your focus time went'}
-      style={({ pressed }) => [styles.card, open && styles.cardOpen, pressed && styles.cardPressed]}
+      scaleTo={0.985}
+      style={[styles.card, open && styles.cardOpen]}
     >
       <View style={styles.head}>
         <Text style={styles.title}>Focus breakdown</Text>
@@ -165,7 +167,7 @@ export default function RangeFocusCard({
           )}
         </View>
       )}
-    </Pressable>
+    </PressableScale>
   )
 }
 
@@ -182,9 +184,6 @@ const styles = StyleSheet.create({
   cardOpen: {
     paddingBottom: 18,
     backgroundColor: 'rgba(7, 10, 18, 0.54)',
-  },
-  cardPressed: {
-    transform: [{ scale: 0.985 }],
   },
   head: {
     flexDirection: 'row',

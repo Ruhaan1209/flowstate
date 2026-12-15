@@ -16,6 +16,7 @@ import { useFrameDimensions } from '../components/PhoneFrame'
 import { SunsetBackground } from '../components/SunsetBackground'
 import { activeStore } from '../lib/focus'
 import { hapticSelection } from '../lib/haptics'
+import { nativeDriver } from '../lib/motion'
 import { useStore } from '../lib/store'
 import { colors, TAB_BAR_HEIGHT, fonts } from '../theme'
 import Focus from './Focus'
@@ -55,6 +56,10 @@ export default function AppShell() {
   const pagerRef = useRef<ComponentRef<typeof ScrollView>>(null)
   const [tab, setTab] = useState(0)
   const focusRunning = !!useStore(activeStore)
+  const scrollX = useRef(new Animated.Value(0)).current
+  const dragging = useRef(false)
+  const [rowWidth, setRowWidth] = useState(width - TAB_ROW_PADDING * 2)
+  const tabWidth = rowWidth / TABS.length
 
   const goTo = (index: number) => {
     if (index !== tab) hapticSelection()
@@ -63,11 +68,29 @@ export default function AppShell() {
   }
 
   const onMomentumEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    dragging.current = false
     const idx = Math.round(e.nativeEvent.contentOffset.x / Math.max(1, width))
     if (idx !== tab) {
       setTab(idx)
     }
   }
+
+  // While the finger is on the pager, light up the tab it's closest to so the label and icon
+  // flip at the halfway point, in step with the sliding pill.
+  const onScroll = Animated.event([{ nativeEvent: { contentOffset: { x: scrollX } } }], {
+    useNativeDriver: nativeDriver,
+    listener: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      if (!dragging.current) return
+      const idx = Math.round(e.nativeEvent.contentOffset.x / Math.max(1, width))
+      setTab((t) => (t === idx ? t : idx))
+    },
+  })
+
+  const pillX = scrollX.interpolate({
+    inputRange: [0, Math.max(1, width) * (TABS.length - 1)],
+    outputRange: [0, tabWidth * (TABS.length - 1)],
+    extrapolate: 'clamp',
+  })
 
   const renderIcon = (id: (typeof TABS)[number]['id'], active: boolean) => {
     const color = active ? colors.ice : 'rgba(169, 188, 207, 0.6)'
@@ -87,11 +110,15 @@ export default function AppShell() {
     <View style={styles.root}>
       <SunsetBackground glowIntensity={0.85} />
 
-      <ScrollView
+      <Animated.ScrollView
         ref={pagerRef}
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
+        onScroll={onScroll}
+        onScrollBeginDrag={() => {
+          dragging.current = true
+        }}
         onMomentumScrollEnd={onMomentumEnd}
         scrollEventThrottle={16}
         bounces={false}
@@ -106,13 +133,25 @@ export default function AppShell() {
         <View style={{ width }}>
           <Progress />
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
 
       {/* Frosted iOS bottom tab bar */}
       <View style={[styles.tabBarWrap, { height: tabBarTotalHeight, paddingBottom: insets.bottom }]}>
         <BlurView intensity={36} tint="dark" style={StyleSheet.absoluteFill} />
         <View style={styles.tabBarOverlay} pointerEvents="none" />
-        <View style={styles.tabBarRow}>
+        <View
+          style={styles.tabBarRow}
+          onLayout={(e) => setRowWidth(e.nativeEvent.layout.width - TAB_ROW_PADDING * 2)}
+        >
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.tabPill,
+              { width: tabWidth, transform: [{ translateX: pillX }] },
+            ]}
+          >
+            <View style={styles.tabPillInner} />
+          </Animated.View>
           {TABS.map((t, i) => {
             const active = tab === i
             return (
@@ -136,6 +175,8 @@ export default function AppShell() {
     </View>
   )
 }
+
+const TAB_ROW_PADDING = 12
 
 const styles = StyleSheet.create({
   root: {
@@ -165,7 +206,23 @@ const styles = StyleSheet.create({
   tabBarRow: {
     flex: 1,
     flexDirection: 'row',
-    paddingHorizontal: 12,
+    paddingHorizontal: TAB_ROW_PADDING,
+  },
+  tabPill: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: TAB_ROW_PADDING,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tabPillInner: {
+    width: 76,
+    height: 48,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(238, 245, 252, 0.08)',
+    backgroundColor: 'rgba(238, 245, 252, 0.07)',
   },
   tab: {
     flex: 1,
