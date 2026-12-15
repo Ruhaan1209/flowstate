@@ -466,7 +466,7 @@ export default function Progress() {
             />
             <View style={styles.emptyTextCol}>
               <Text style={styles.emptyTitle}>{emptyHeading(range)}</Text>
-              <Text style={styles.emptySub}>Finish a Focus session to collect a sunset sky.</Text>
+              <Text style={styles.emptySub}>Finish a Focus session to collect a sunset.</Text>
             </View>
           </View>
         )}
