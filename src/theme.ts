@@ -55,7 +55,15 @@ export const sunsetGradientColors = [
   '#22304a',
 ] as const
 
+/**
+ * Cabinet Grotesk sets the headlines (display = page titles and onboarding questions,
+ * headline = section and sheet titles). Satoshi sets everything else: subheadings, body,
+ * buttons, habit rows and every number, including the Focus timer. Luxurious Script is
+ * used only for the word "Flowstate" in the swipe-to-enter button.
+ */
 export const fonts = {
+  display: 'CabinetGrotesk-Extrabold',
+  headline: 'CabinetGrotesk-Bold',
   regular: 'Satoshi-Regular',
   medium: 'Satoshi-Medium',
   bold: 'Satoshi-Bold',

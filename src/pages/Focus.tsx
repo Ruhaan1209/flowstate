@@ -449,8 +449,8 @@ const styles = StyleSheet.create({
   title: {
     marginBottom: 8,
     fontSize: 36,
-    fontFamily: fonts.bold,
-    letterSpacing: -1.2,
+    fontFamily: fonts.display,
+    letterSpacing: -0.4,
     lineHeight: 38,
     color: colors.ice,
   },

@@ -650,16 +650,16 @@ const styles = StyleSheet.create({
   },
   askHeading: {
     fontSize: 44,
-    fontFamily: fonts.black,
+    fontFamily: fonts.display,
     lineHeight: 45,
-    letterSpacing: -1.8,
+    letterSpacing: -0.5,
     color: colors.ice,
   },
   questionHeading: {
     fontSize: 38,
-    fontFamily: fonts.black,
+    fontFamily: fonts.display,
     lineHeight: 40,
-    letterSpacing: -1.4,
+    letterSpacing: -0.4,
     color: colors.ice,
   },
   nameFieldWrap: {
@@ -777,8 +777,8 @@ const styles = StyleSheet.create({
   },
   enterHello: {
     fontSize: 34,
-    fontFamily: fonts.black,
-    letterSpacing: -1.2,
+    fontFamily: fonts.display,
+    letterSpacing: -0.3,
     color: colors.ice,
     textAlign: 'center',
     marginBottom: 10,

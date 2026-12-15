@@ -15,6 +15,8 @@ export default function App() {
     'Satoshi-Medium': require('../assets/fonts/Satoshi-Medium.ttf'),
     'Satoshi-Bold': require('../assets/fonts/Satoshi-Bold.ttf'),
     'Satoshi-Black': require('../assets/fonts/Satoshi-Black.ttf'),
+    'CabinetGrotesk-Bold': require('../assets/fonts/CabinetGrotesk-Bold.ttf'),
+    'CabinetGrotesk-Extrabold': require('../assets/fonts/CabinetGrotesk-Extrabold.ttf'),
     'LuxuriousScript-Regular': require('../assets/fonts/LuxuriousScript-Regular.ttf'),
   })
   const [storageReady, setStorageReady] = useState(false)
