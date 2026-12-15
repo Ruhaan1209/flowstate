@@ -56,23 +56,22 @@ function PanelPhoto({ photo, grade }: { photo: IntroSection['photo']; grade: Pho
 
       {grade === 'name' && (
         <>
-          {/* Dark navy-blue twilight sky above the shoreline, transitioning cleanly into a subtle
-              sunset horizon band right where the sky meets the far shoreline (~49.8%), stopping
-              cleanly before the water & city buildings so zero orange leaks onto the buildings. */}
+          {/* Rich cool navy-slate sky tint over the upper clouds + delicate, thin sunset horizon
+              ribbon right at the far shoreline (~49.8%), stopping cleanly before the water/city. */}
           <LinearGradient
             colors={[
-              'rgba(10, 26, 56, 0.62)',
-              'rgba(16, 40, 80, 0.48)',
-              'rgba(24, 52, 92, 0.34)',
-              'rgba(48, 72, 104, 0.18)',
-              'rgba(196, 140, 104, 0.16)',
-              'rgba(232, 146, 88, 0.30)',
-              'rgba(236, 134, 76, 0.36)',
-              'rgba(220, 124, 72, 0.14)',
-              'rgba(10, 22, 44, 0.24)',
-              'rgba(8, 18, 38, 0.34)',
+              'rgba(18, 38, 72, 0.42)',
+              'rgba(28, 54, 92, 0.36)',
+              'rgba(38, 66, 104, 0.28)',
+              'rgba(48, 74, 108, 0.18)',
+              'rgba(160, 148, 144, 0.12)',
+              'rgba(228, 152, 96, 0.22)',
+              'rgba(236, 138, 78, 0.32)',
+              'rgba(224, 128, 74, 0.12)',
+              'rgba(8, 16, 32, 0.18)',
+              'rgba(7, 12, 24, 0.28)',
             ]}
-            locations={[0, 0.18, 0.34, 0.43, 0.468, 0.488, 0.498, 0.506, 0.525, 1]}
+            locations={[0, 0.16, 0.32, 0.42, 0.462, 0.484, 0.498, 0.508, 0.522, 1]}
             style={StyleSheet.absoluteFill}
           />
         </>
@@ -222,9 +221,10 @@ function Choices({
 
 export default function Intro({ onComplete }: { onComplete: () => void }) {
   const insets = useSafeAreaInsets()
-  const { width } = useFrameDimensions()
+  const { width, height } = useFrameDimensions()
   const [step, setStep] = useState(0)
   const [name, setName] = useState(getName)
+  const [nameFocused, setNameFocused] = useState(false)
   const [answers, setAnswers] = useState<Answers>(getAnswers)
   const [leaving, setLeaving] = useState(false)
 
@@ -421,13 +421,15 @@ export default function Intro({ onComplete }: { onComplete: () => void }) {
             style={styles.flex}
             behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           >
-            <View style={[styles.ask, { paddingTop: topInset + 120 }]}>
+            <View style={[styles.ask, { paddingTop: Math.max(topInset + 130, height * 0.245) }]}>
               <Text style={styles.askHeading}>{'What should\nwe call you?'}</Text>
               <View style={styles.nameFieldWrap}>
                 <TextInput
                   ref={nameRef}
                   value={name}
                   onChangeText={setName}
+                  onFocus={() => setNameFocused(true)}
+                  onBlur={() => setNameFocused(false)}
                   placeholder="Your name"
                   placeholderTextColor={colors.textFaint}
                   autoCapitalize="words"
@@ -436,7 +438,7 @@ export default function Intro({ onComplete }: { onComplete: () => void }) {
                   returnKeyType="next"
                   onSubmitEditing={submitName}
                   selectionColor={colors.ember}
-                  style={styles.nameInput}
+                  style={[styles.nameInput, nameFocused && styles.nameInputFocused]}
                 />
               </View>
               <Pressable
@@ -652,10 +654,10 @@ const styles = StyleSheet.create({
     color: colors.haze,
   },
   askHeading: {
-    fontSize: 42,
+    fontSize: 44,
     fontFamily: fonts.black,
-    lineHeight: 44,
-    letterSpacing: -1.6,
+    lineHeight: 45,
+    letterSpacing: -1.8,
     color: colors.ice,
   },
   questionHeading: {
@@ -666,19 +668,22 @@ const styles = StyleSheet.create({
     color: colors.ice,
   },
   nameFieldWrap: {
-    marginTop: 44,
+    marginTop: 58,
     marginBottom: 28,
   },
   nameInput: {
     paddingTop: 10,
     paddingBottom: 12,
     borderBottomWidth: 1.5,
-    borderBottomColor: colors.lineStrong,
+    borderBottomColor: 'rgba(238, 245, 252, 0.55)',
     fontSize: 26,
     fontFamily: fonts.medium,
     letterSpacing: -0.4,
     color: colors.ice,
     ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : {}),
+  },
+  nameInputFocused: {
+    borderBottomColor: colors.ice,
   },
   choicesWrap: {
     marginTop: 28,
