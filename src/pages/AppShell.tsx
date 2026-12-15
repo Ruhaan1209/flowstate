@@ -52,7 +52,10 @@ function RunningDot() {
  */
 export default function AppShell() {
   const insets = useSafeAreaInsets()
-  const { width } = useFrameDimensions()
+  const { width, height: frameHeight } = useFrameDimensions()
+  // Each page needs a fixed height so its own vertical ScrollView is bounded and can scroll.
+  // Without it, pages inside the horizontal pager grow to their full content height.
+  const [pageHeight, setPageHeight] = useState(frameHeight)
   const pagerRef = useRef<ComponentRef<typeof ScrollView>>(null)
   const [tab, setTab] = useState(0)
   const focusRunning = !!useStore(activeStore)
@@ -123,14 +126,15 @@ export default function AppShell() {
         scrollEventThrottle={16}
         bounces={false}
         style={styles.pager}
+        onLayout={(e) => setPageHeight(e.nativeEvent.layout.height)}
       >
-        <View style={{ width }}>
+        <View style={{ width, height: pageHeight }}>
           <Today />
         </View>
-        <View style={{ width }}>
+        <View style={{ width, height: pageHeight }}>
           <Focus />
         </View>
-        <View style={{ width }}>
+        <View style={{ width, height: pageHeight }}>
           <Progress />
         </View>
       </Animated.ScrollView>

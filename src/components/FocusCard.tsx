@@ -55,7 +55,9 @@ export default function FocusCard({ timed, day, goal }: { timed: Habit[]; day: D
   const progress = useRef(new Animated.Value(0)).current
   const closing = useRef(false)
   const reduced = useReducedMotion()
-  const { width } = useFrameDimensions()
+  const { width, height } = useFrameDimensions()
+  // The card is the hero of the Today page: the ring scales with the screen, within limits.
+  const cardRing = Math.round(Math.max(150, Math.min(width * 0.52, height * 0.25, 210)))
 
   useEffect(() => {
     if (!open) return
@@ -111,10 +113,9 @@ export default function FocusCard({ timed, day, goal }: { timed: Habit[]; day: D
       ? `${timed.map((h) => h.label).join(', ')} count toward this`
       : 'Focus sessions will count toward this'
 
-  const renderRing = (big: boolean) => {
-    const dialSize = big ? 188 : 80
+  const renderRing = (dialSize: number) => {
     return (
-      <View style={[styles.dial, { width: dialSize, height: dialSize }, big && styles.dialOpen]}>
+      <View style={[styles.dial, { width: dialSize, height: dialSize }]}>
         <Svg width={dialSize} height={dialSize} viewBox="0 0 80 80" style={styles.ring}>
           <Circle cx={40} cy={40} r={R} fill="none" stroke="rgba(238, 245, 252, 0.1)" strokeWidth={STROKE} />
           {arcs.map((arc) => (
@@ -132,12 +133,12 @@ export default function FocusCard({ timed, day, goal }: { timed: Habit[]; day: D
             />
           ))}
         </Svg>
-        {big && (
-          <View style={styles.center} pointerEvents="none">
-            <Text style={styles.centerValue}>{formatMinutes(focused)}</Text>
-            <Text style={styles.centerGoal}>of {formatMinutes(goal)}</Text>
-          </View>
-        )}
+        <View style={styles.center} pointerEvents="none">
+          <Text style={[styles.centerValue, dialSize > 180 && styles.centerValueLarge]}>
+            {formatMinutes(focused)}
+          </Text>
+          <Text style={styles.centerGoal}>of {formatMinutes(goal)}</Text>
+        </View>
       </View>
     )
   }
@@ -153,22 +154,14 @@ export default function FocusCard({ timed, day, goal }: { timed: Habit[]; day: D
           scaleTo={0.985}
           style={styles.card}
         >
-          <View style={styles.collapsedRow}>
-            {renderRing(false)}
-            <View style={styles.textCol}>
-              <View style={styles.titleRow}>
-                <Text style={styles.title}>Daily focus</Text>
-                <ChevronIcon />
-              </View>
-              <Text style={styles.value}>
-                {formatMinutes(focused)}{' '}
-                <Text style={styles.valueGoal}>of {formatMinutes(goal)}</Text>
-              </Text>
-              <Text style={[styles.note, goalMet && styles.noteMet]} numberOfLines={2}>
-                {note}
-              </Text>
-            </View>
+          <View style={styles.titleRow}>
+            <Text style={styles.title}>Daily focus</Text>
+            <ChevronIcon />
           </View>
+          <View style={styles.cardRing}>{renderRing(cardRing)}</View>
+          <Text style={[styles.note, goalMet && styles.noteMet]} numberOfLines={2}>
+            {note}
+          </Text>
         </PressableScale>
       </View>
 
@@ -205,7 +198,7 @@ export default function FocusCard({ timed, day, goal }: { timed: Habit[]; day: D
             <View>
               <Text style={styles.panelTitle}>Daily focus</Text>
 
-              {renderRing(true)}
+              <View style={styles.dialOpen}>{renderRing(188)}</View>
 
               <View style={styles.breakdownWrap}>
                 {slices.length === 0 ? (
@@ -249,9 +242,11 @@ const styles = StyleSheet.create({
     marginBottom: 28,
   },
   card: {
-    paddingVertical: 18,
-    paddingHorizontal: 18,
-    borderRadius: 22,
+    alignItems: 'center',
+    paddingTop: 18,
+    paddingBottom: 22,
+    paddingHorizontal: 22,
+    borderRadius: 28,
     borderWidth: 1,
     borderColor: colors.line,
     backgroundColor: colors.cardBg,
@@ -290,15 +285,14 @@ const styles = StyleSheet.create({
     color: colors.haze,
     textAlign: 'center',
   },
-  collapsedRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 18,
-  },
   dial: {
     position: 'relative',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  cardRing: {
+    marginTop: 18,
+    marginBottom: 18,
   },
   dialOpen: {
     alignSelf: 'center',
@@ -324,6 +318,10 @@ const styles = StyleSheet.create({
     color: colors.ice,
     fontVariant: ['tabular-nums'],
   },
+  centerValueLarge: {
+    fontSize: 30,
+    letterSpacing: -0.8,
+  },
   centerGoal: {
     fontFamily: fonts.regular,
     fontSize: 13,
@@ -331,37 +329,23 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   titleRow: {
+    alignSelf: 'stretch',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    marginBottom: 4,
+    justifyContent: 'space-between',
   },
   title: {
-    fontSize: 13,
+    fontSize: 14,
     fontFamily: fonts.medium,
     letterSpacing: 0.5,
     color: colors.haze,
   },
-  textCol: {
-    flex: 1,
-  },
-  value: {
-    fontSize: 22,
-    fontFamily: fonts.bold,
-    letterSpacing: -0.4,
-    color: colors.ice,
-    fontVariant: ['tabular-nums'],
-    marginBottom: 6,
-  },
-  valueGoal: {
-    fontSize: 15,
-    fontFamily: fonts.medium,
-    color: colors.textMuted,
-  },
   note: {
     fontFamily: fonts.regular,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
+    maxWidth: 280,
     color: colors.textMuted,
   },
   noteMet: {
