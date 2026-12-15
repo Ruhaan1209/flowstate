@@ -1,11 +1,11 @@
 import { BlurView } from 'expo-blur'
-import { useRef, useState, type ComponentRef } from 'react'
-import { Animated, Modal, Pressable, StyleSheet, Text, View } from 'react-native'
+import { useEffect, useRef, useState } from 'react'
+import { Animated, Easing, Modal, Pressable, StyleSheet, Text, View } from 'react-native'
 import Svg, { Circle } from 'react-native-svg'
 import type { Habit } from '../content/habits'
 import { GENERAL_FOCUS } from '../lib/focus'
 import { hapticSelection } from '../lib/haptics'
-import { duration, easing, nativeDriver, spring, useReducedMotion } from '../lib/motion'
+import { nativeDriver, useReducedMotion } from '../lib/motion'
 import type { DayLog } from '../lib/tracker'
 import { formatMinutes } from '../lib/tracker'
 import { colors, focusColors, fonts } from '../theme'
@@ -15,9 +15,9 @@ import { PressableScale } from './PressableScale'
 
 /**
  * Daily focus card. The ring shows progress toward the goal, split into one colour per timed
- * habit so you can see at a glance where the time went. Tap it and the card zooms out of the
- * page into a panel in the middle of the screen, iOS-style, with everything behind it blurred:
- * a large ring and each habit's time and share. Tap anywhere outside the panel to close it.
+ * habit so you can see at a glance where the time went. Tap it and a panel fades up in the
+ * middle of the screen, the standard iOS way, while everything behind it blurs: a large ring
+ * and each habit's time and share. Tap anywhere outside the panel to close it.
  */
 const SERIES = focusColors.series
 const GENERAL = focusColors.general
@@ -45,18 +45,27 @@ function slicesFor(timed: Habit[], day: DayLog): Slice[] {
   return slices
 }
 
-type Rect = { x: number; y: number; width: number; height: number }
+/** UIKit's default presentation curve and timings: quick to start, long soft landing, no overshoot. */
+const IOS_EASE = Easing.bezier(0.32, 0.72, 0, 1)
+const IOS_PRESENT = 380
+const IOS_DISMISS = 260
 
 export default function FocusCard({ timed, day, goal }: { timed: Habit[]; day: DayLog; goal: number }) {
   const [open, setOpen] = useState(false)
-  const [origin, setOrigin] = useState<Rect | null>(null)
-  const [target, setTarget] = useState<Rect | null>(null)
-  const cardRef = useRef<ComponentRef<typeof View>>(null)
-  const panelRef = useRef<ComponentRef<typeof View>>(null)
   const progress = useRef(new Animated.Value(0)).current
   const closing = useRef(false)
   const reduced = useReducedMotion()
   const { width } = useFrameDimensions()
+
+  useEffect(() => {
+    if (!open) return
+    Animated.timing(progress, {
+      toValue: 1,
+      duration: IOS_PRESENT,
+      easing: IOS_EASE,
+      useNativeDriver: nativeDriver,
+    }).start()
+  }, [open, progress])
 
   const slices = slicesFor(timed, day)
   const focused = slices.reduce((sum, s) => sum + s.minutes, 0)
@@ -67,35 +76,18 @@ export default function FocusCard({ timed, day, goal }: { timed: Habit[]; day: D
     hapticSelection()
     closing.current = false
     progress.setValue(0)
-    setTarget(null)
-    cardRef.current?.measureInWindow((x, y, w, h) => {
-      setOrigin({ x, y, width: w, height: h })
-      setOpen(true)
-    })
-  }
-
-  // Once the centred panel has laid out, we know where it lands and can zoom out of the card.
-  const onPanelLayout = () => {
-    if (target) return
-    panelRef.current?.measureInWindow((x, y, w, h) => {
-      setTarget({ x, y, width: w, height: h })
-      Animated.spring(progress, { toValue: 1, ...spring.sheet, useNativeDriver: nativeDriver }).start()
-    })
+    setOpen(true)
   }
 
   const hide = () => {
     if (closing.current) return
     closing.current = true
-    hapticSelection()
     Animated.timing(progress, {
       toValue: 0,
-      duration: duration.base,
-      easing: easing.inOut,
+      duration: IOS_DISMISS,
+      easing: IOS_EASE,
       useNativeDriver: nativeDriver,
-    }).start(() => {
-      setOpen(false)
-      setTarget(null)
-    })
+    }).start(() => setOpen(false))
   }
 
   let start = 0
@@ -150,34 +142,9 @@ export default function FocusCard({ timed, day, goal }: { timed: Habit[]; day: D
     )
   }
 
-  // Zoom transform: at 0 the panel sits exactly over the card on the page, at 1 it's centred.
-  const zoom =
-    origin && target && !reduced
-      ? [
-          {
-            translateX: progress.interpolate({
-              inputRange: [0, 1],
-              outputRange: [origin.x + origin.width / 2 - (target.x + target.width / 2), 0],
-            }),
-          },
-          {
-            translateY: progress.interpolate({
-              inputRange: [0, 1],
-              outputRange: [origin.y + origin.height / 2 - (target.y + target.height / 2), 0],
-            }),
-          },
-          {
-            scaleX: progress.interpolate({ inputRange: [0, 1], outputRange: [origin.width / target.width, 1] }),
-          },
-          {
-            scaleY: progress.interpolate({ inputRange: [0, 1], outputRange: [origin.height / target.height, 1] }),
-          },
-        ]
-      : [{ scale: progress.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) }]
-
   return (
     <>
-      <View ref={cardRef} collapsable={false} style={[styles.cardSlot, open && styles.cardHidden]}>
+      <View style={styles.cardSlot}>
         <PressableScale
           onPress={show}
           accessibilityRole="button"
@@ -219,19 +186,23 @@ export default function FocusCard({ timed, day, goal }: { timed: Habit[]; day: D
           />
 
           <Animated.View
-            ref={panelRef}
-            collapsable={false}
-            onLayout={onPanelLayout}
             style={[
               styles.panel,
-              { width: Math.min(width - 32, 380), opacity: target ? 1 : 0, transform: zoom },
+              {
+                width: Math.min(width - 32, 380),
+                opacity: progress,
+                transform: [
+                  {
+                    scale: progress.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [reduced ? 1 : 0.94, 1],
+                    }),
+                  },
+                ],
+              },
             ]}
           >
-            <Animated.View
-              style={{
-                opacity: progress.interpolate({ inputRange: [0, 0.45, 1], outputRange: [0, 0.2, 1] }),
-              }}
-            >
+            <View>
               <Text style={styles.panelTitle}>Daily focus</Text>
 
               {renderRing(true)}
@@ -265,7 +236,7 @@ export default function FocusCard({ timed, day, goal }: { timed: Habit[]; day: D
                 )}
                 {goalMet && <Text style={styles.breakdownNote}>{note}</Text>}
               </View>
-            </Animated.View>
+            </View>
           </Animated.View>
         </View>
       </Modal>
@@ -276,9 +247,6 @@ export default function FocusCard({ timed, day, goal }: { timed: Habit[]; day: D
 const styles = StyleSheet.create({
   cardSlot: {
     marginBottom: 28,
-  },
-  cardHidden: {
-    opacity: 0,
   },
   card: {
     paddingVertical: 18,
