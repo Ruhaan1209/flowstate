@@ -5,7 +5,7 @@ import type { Habit } from '../content/habits'
 import { GENERAL_FOCUS } from '../lib/focus'
 import { hapticSelection } from '../lib/haptics'
 import { formatMinutes, type Log } from '../lib/tracker'
-import { colors, fonts } from '../theme'
+import { colors, focusColors, fonts } from '../theme'
 import { ChevronIcon } from './Icons'
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -17,9 +17,9 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
  * (Weekly / Monthly / Yearly) splits across timed habits, with the total in the middle.
  * Tap to expand the per-habit breakdown.
  */
-const SERIES = ['#e07f45', '#4f9ae6', '#e0699a', '#c48c2c', '#9a86ee', '#27b394']
-const GENERAL = '#c9d3e0'
-const OTHER = '#6b7385'
+const SERIES = focusColors.series
+const GENERAL = focusColors.general
+const OTHER = focusColors.other
 
 const R = 34
 const STROKE = 5.5

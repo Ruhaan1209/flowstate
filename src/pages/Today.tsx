@@ -366,7 +366,7 @@ function AddHabitsSheet({
                           <Text style={styles.habitStatusText}>{howTracked(habit)}</Text>
                         </View>
                         <View style={[styles.habitMark, on && styles.habitMarkDone]}>
-                          {on && <CheckIcon size={14} color={colors.night900} />}
+                          {on && <CheckIcon size={14} color={colors.ice} strokeWidth={2.6} />}
                         </View>
                       </Pressable>
                     )
@@ -622,7 +622,7 @@ export default function Today() {
                     </View>
                   </View>
                   <View style={[styles.habitMark, done && styles.habitMarkDone]}>
-                    {done && <CheckIcon size={14} color={colors.night900} />}
+                    {done && <CheckIcon size={14} color={colors.ice} strokeWidth={2.6} />}
                   </View>
                 </Pressable>
               )
@@ -806,8 +806,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   habitMarkDone: {
-    backgroundColor: colors.ice,
-    borderColor: colors.ice,
+    backgroundColor: colors.sunset,
+    borderColor: colors.sunset,
   },
   /* Sheet styles */
   sheetBody: {
