@@ -30,15 +30,15 @@ export const colors = {
 } as const
 
 /**
- * Focus ring colours, one per timed habit, in the order habits are listed. Warm, bold
- * tones that sit well on the navy sunset: burnt orange, chartreuse, magenta, mustard
- * yellow, cherry red and blush pink. General focus is ivory; anything past the sixth
- * habit is grouped as "Other" in a muted terracotta.
+ * Focus ring colours, one per timed habit, in the order habits are listed. Soft neutrals
+ * pulled from the sunset and night sky so the ring sits quietly on the background: clay,
+ * haze blue, dusty rose, sand, slate and taupe. General focus is ivory; anything past the
+ * sixth habit is grouped as "Other" in a dim grey.
  */
 export const focusColors = {
-  series: ['#e8763a', '#b8d84a', '#d6489a', '#e6b437', '#d8323f', '#f4a9bb'],
+  series: ['#d49a74', '#8fa8c4', '#c4929b', '#dcc7a1', '#6f85a3', '#a8978a'],
   general: '#f2ead8',
-  other: '#9a6a58',
+  other: '#5d6678',
 } as const
 
 export const sunsetGradientColors = [
