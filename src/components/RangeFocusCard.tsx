@@ -6,7 +6,6 @@ import { GENERAL_FOCUS } from '../lib/focus'
 import { hapticSelection } from '../lib/haptics'
 import { formatMinutes, type Log } from '../lib/tracker'
 import { colors, fonts } from '../theme'
-import FocusPie from './FocusPie'
 import { ChevronIcon } from './Icons'
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -15,8 +14,8 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
 
 /**
  * Range focus ring for the Progress page. Shows how focus time over the active range
- * (Weekly / Monthly / Yearly) splits across timed habits. Collapsed, it's a small pie with the
- * total beside it; tap to expand into the ring with the per-habit breakdown.
+ * (Weekly / Monthly / Yearly) splits across timed habits, with the total in the middle.
+ * Tap to expand the per-habit breakdown.
  */
 const SERIES = ['#e07f45', '#4f9ae6', '#e0699a', '#c48c2c', '#9a86ee', '#27b394']
 const GENERAL = '#c9d3e0'
@@ -103,7 +102,7 @@ export default function RangeFocusCard({
     return arc
   })
 
-  const dialSize = 180
+  const dialSize = open ? 180 : 148
 
   return (
     <Pressable
@@ -113,54 +112,38 @@ export default function RangeFocusCard({
       accessibilityLabel={open ? 'Hide focus breakdown' : 'Show where your focus time went'}
       style={({ pressed }) => [styles.card, open && styles.cardOpen, pressed && styles.cardPressed]}
     >
-      {open ? (
-        <>
-          <View style={styles.head}>
-            <Text style={styles.title}>Focus breakdown</Text>
-            <View style={styles.chevronUp}>
-              <ChevronIcon />
-            </View>
-          </View>
-
-          <View style={[styles.dial, { width: dialSize, height: dialSize }]}>
-            <Svg width={dialSize} height={dialSize} viewBox="0 0 80 80" style={styles.ring}>
-              <Circle cx={40} cy={40} r={R} fill="none" stroke="rgba(238, 245, 252, 0.1)" strokeWidth={STROKE} />
-              {arcs.map((arc) => (
-                <Circle
-                  key={arc.id}
-                  cx={40}
-                  cy={40}
-                  r={R}
-                  fill="none"
-                  stroke={arc.color}
-                  strokeWidth={STROKE}
-                  strokeLinecap="round"
-                  strokeDasharray={`${arc.dash} ${C}`}
-                  strokeDashoffset={arc.offset}
-                />
-              ))}
-            </Svg>
-            <View style={styles.center} pointerEvents="none">
-              <Text style={[styles.centerValue, styles.centerValueOpen]}>
-                {focused > 0 ? formatMinutes(focused) : '0 min'}
-              </Text>
-              <Text style={styles.centerLabel}>{periodLabel}</Text>
-            </View>
-          </View>
-        </>
-      ) : (
-        <View style={styles.collapsedRow}>
-          <FocusPie slices={slices} whole={whole} size={80} />
-          <View style={styles.textCol}>
-            <View style={styles.titleRow}>
-              <Text style={styles.title}>Focus breakdown</Text>
-              <ChevronIcon />
-            </View>
-            <Text style={styles.value}>{focused > 0 ? formatMinutes(focused) : '0 min'}</Text>
-            <Text style={styles.note}>Focused {periodLabel}</Text>
-          </View>
+      <View style={styles.head}>
+        <Text style={styles.title}>Focus breakdown</Text>
+        <View style={open && styles.chevronUp}>
+          <ChevronIcon />
         </View>
-      )}
+      </View>
+
+      <View style={[styles.dial, { width: dialSize, height: dialSize }]}>
+        <Svg width={dialSize} height={dialSize} viewBox="0 0 80 80" style={styles.ring}>
+          <Circle cx={40} cy={40} r={R} fill="none" stroke="rgba(238, 245, 252, 0.1)" strokeWidth={STROKE} />
+          {arcs.map((arc) => (
+            <Circle
+              key={arc.id}
+              cx={40}
+              cy={40}
+              r={R}
+              fill="none"
+              stroke={arc.color}
+              strokeWidth={STROKE}
+              strokeLinecap="round"
+              strokeDasharray={`${arc.dash} ${C}`}
+              strokeDashoffset={arc.offset}
+            />
+          ))}
+        </Svg>
+        <View style={styles.center} pointerEvents="none">
+          <Text style={[styles.centerValue, open && styles.centerValueOpen]}>
+            {focused > 0 ? formatMinutes(focused) : '0 min'}
+          </Text>
+          <Text style={styles.centerLabel}>{periodLabel}</Text>
+        </View>
+      </View>
 
       {open && (
         <View style={styles.breakdownWrap}>
@@ -217,34 +200,6 @@ const styles = StyleSheet.create({
   },
   chevronUp: {
     transform: [{ rotate: '180deg' }],
-  },
-  collapsedRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 18,
-  },
-  textCol: {
-    flex: 1,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    marginBottom: 4,
-  },
-  value: {
-    fontSize: 22,
-    fontFamily: fonts.bold,
-    letterSpacing: -0.4,
-    color: colors.ice,
-    fontVariant: ['tabular-nums'],
-    marginBottom: 6,
-  },
-  note: {
-    fontFamily: fonts.regular,
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors.textMuted,
   },
   dial: {
     position: 'relative',
